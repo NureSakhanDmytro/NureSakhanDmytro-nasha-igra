@@ -23,6 +23,7 @@
 - `models/`: готовые модели в формате GLB
 - `unreal/`: скрипт, который собирает уровни в Unreal Engine
 - `NashaIgra/`: проект Unreal, открывай `NashaIgra.uproject`
+- `zvuki/`: скрипт, который создаёт звуки. Как они подключены: [docs/ZVUKI.md](docs/ZVUKI.md)
 
 ## Как мы работаем
 
