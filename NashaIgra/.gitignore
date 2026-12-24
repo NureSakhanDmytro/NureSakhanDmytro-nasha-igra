@@ -1,0 +1,10 @@
+# Персонаж и шаблон Third Person принадлежат Epic Games, а репозиторий открытый.
+# Их копирует из установленного Unreal файл nastroit.bat
+/Content/Characters/
+/Content/Input/
+/Content/LevelPrototyping/
+/Content/ThirdPerson/
+/Content/__ExternalActors__/ThirdPerson/
+/Content/__ExternalObjects__/ThirdPerson/
+# Настройки только для своего компьютера (например, для слабой видеокарты)
+/Config/UserEngine.ini
