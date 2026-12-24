@@ -1,0 +1,11 @@
+# Unreal Engine: эти папки создаются заново на каждом компьютере
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.slnx
+# Блендер
+*.blend1
+__pycache__/
