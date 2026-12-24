@@ -38,7 +38,7 @@ git lfs ls-files
 
 1. Клонируй в короткий путь латиницей, например `D:\nasha-igra`. Проект занимает около 150 МБ, но Unreal добавит кэш, поэтому оставь несколько свободных гигабайт.
 2. Проверь файл `NashaIgra/Content/NashaIgra/Levels/L_Polyana.umap`. Если это короткий текст, который начинается с `version https://git-lfs`, файлы LFS не скачались: повтори `git lfs pull`.
-3. Открой `NashaIgra/NashaIgra.uproject` в Unreal Engine 5.9. Первый запуск долгий: Unreal готовит шейдеры.
+3. Один раз запусти `NashaIgra\nastroit.bat`. Он скопирует из установленного Unreal 5.9 файлы шаблона с персонажем и откроет проект. Этих файлов нет в репозитории, потому что они принадлежат Epic. Первый запуск долгий: Unreal готовит шейдеры. Потом открывай `NashaIgra/NashaIgra.uproject`.
 4. Откроется уровень `L_Polyana`. Нажми **Play** (Alt+P). Управление: WASD, мышь, пробел, выход Esc.
 5. Второй уровень: `Content/NashaIgra/Levels/L_Peshchera`.
 
@@ -48,7 +48,8 @@ git lfs ls-files
 
 1. Установи GitHub Desktop, войди в свой аккаунт и выбери **File > Clone repository > URL**.
 2. Вставь ссылку на репозиторий, папку возьми не в OneDrive, нажми **Clone**.
-3. Открой `NashaIgra/NashaIgra.uproject` двойным кликом и нажми **Play**.
+3. Один раз запусти двойным кликом `NashaIgra/nastroit.bat`: он добавит персонажа из твоего Unreal 5.9 и откроет проект. Нажми **Play**.
+4. В следующие разы открывай `NashaIgra/NashaIgra.uproject`.
 
 Кнопка «Download ZIP» не подходит: большие файлы Unreal через неё могут не скачаться.
 
