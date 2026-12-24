@@ -635,7 +635,7 @@ def cave_mesh():
         for k in range(4):
             for i in range(count):
                 a, b, c, d = rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]
-                for tri in ((a, b, c), (a, c, d)):
+                for tri in ((a, c, b), (a, d, c)):
                     f = s.bm.faces.new(tri)
                     f.material_index = s._index(random.choice(CAVE.split()))
     w, h = 10.4, 13.2
