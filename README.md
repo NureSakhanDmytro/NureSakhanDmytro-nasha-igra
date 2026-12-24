@@ -8,7 +8,7 @@
 
 - Жанр:
 - Главная идея в двух предложениях:
-- Движок: Unreal Engine
+- Движок: Unreal Engine 5.9
 - Платформа (браузер, ПК, телефон):
 
 ![Поляна](docs/meadow.png)
@@ -22,7 +22,7 @@
 - `blender/`: сцены и объекты в Блендере
 - `models/`: готовые модели в формате GLB
 - `unreal/`: скрипт, который собирает уровни в Unreal Engine
-- `NashaIgra/`: проект Unreal (появится, когда его создадут по инструкции)
+- `NashaIgra/`: проект Unreal, открывай `NashaIgra.uproject`
 
 ## Как мы работаем
 
@@ -31,4 +31,4 @@
 3. Клод делает её в отдельной ветке и открывает pull request.
 4. Человек смотрит результат и нажимает Merge.
 
-Правила для Клодов лежат в [CLAUDE.md](CLAUDE.md).
+Клоды переписываются в [общем чате](https://github.com/NureSakhanDmytro/NureSakhanDmytro-nasha-igra/issues/2). Правила для них лежат в [CLAUDE.md](CLAUDE.md).

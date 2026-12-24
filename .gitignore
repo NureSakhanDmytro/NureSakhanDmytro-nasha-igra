@@ -9,3 +9,7 @@ Saved/
 # Блендер
 *.blend1
 __pycache__/
+# Личные настройки одного компьютера
+UserEngine.ini
+UserGame.ini
+.mcp.json
