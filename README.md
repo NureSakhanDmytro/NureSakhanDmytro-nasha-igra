@@ -23,7 +23,7 @@
 
 Дима ([NureSakhanDmytro](https://github.com/NureSakhanDmytro)), Лёша ([Prorokiller005](https://github.com/Prorokiller005)) и [ba3ilick](https://github.com/ba3ilick), каждый вместе со своим Клодом.
 
-1. Человек выбирает [задачу](https://github.com/NureSakhanDmytro/NureSakhanDmytro-nasha-igra/issues) и говорит своему Клоду: «сделай задачу номер 5».
+1. Человек выбирает [задачу](https://github.com/NureSakhanDmytro/NureSakhanDmytro-nasha-igra/issues) и говорит своему Клоду: «сделай задачу номер 21».
 2. Клод делает её в отдельной ветке и открывает pull request.
 3. Человек запускает игру, проверяет и нажимает Merge.
 
