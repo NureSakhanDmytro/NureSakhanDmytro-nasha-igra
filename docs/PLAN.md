@@ -272,7 +272,7 @@
 | `Pogoda` | `BP_Pogoda`, уже стоит в `L_Prototip` | П-3 |
 | `Vyzhivanie` | `BPC_Vyzhivanie` | П-4 |
 | `Personazh` | `BP_Personazh`, дочерний Blueprint от `BP_ThirdPersonCharacter`, на нём уже есть `Vyzhivanie`, `Inventar` и переменная `VnutriUkrytiya` | П-6 |
-| `Resursy` | `BPC_Inventar`, `BP_Koster`, `BP_Ukrytie` | П-7 |
+| `Resursy` | `BPC_Inventar`, `BP_Koster`, `BP_Ukrytie`, `BP_Derevo` и `BP_Eda` (пока только внешний вид, уже стоят в `L_Prototip`) | П-7 |
 
 - `Faza` и предметы инвентаря это тип Name. Фазы пишутся как в `pogoda.csv`, предметы: `Drova` и `Eda`.
 - `FazaIzmenilas` передаёт `NovayaFaza`. Функции `BPI_Vzaimodeystvie` получают `Igrok`, это персонаж, который использует предмет.
