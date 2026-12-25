@@ -261,6 +261,24 @@
 | `BPI_Vzaimodeystvie` | Интерфейс предметов | `TekstPodskazki`, `VremyaUderzhaniya`, `Ispolzovat` |
 | `BP_Koster`, `BP_Ukrytie` | Костёр и укрытие | `Gorit`; `VnutriUkrytiya` для персонажа |
 
+### Заготовки после П-1
+
+Файлы из таблицы уже созданы, пустые: переменные, функции и события есть, логики нет. Каждый лежит в папке той задачи, которая его наполняет.
+
+| Папка | Файлы | Задача |
+| --- | --- | --- |
+| `Obshchee` | `S_Pogoda`, `DT_Pogoda`, `S_Chislo`, `DT_Vyzhivanie`, `BPI_Vzaimodeystvie`, `BP_IgraGameMode` | П-1 |
+| `Urovni` | `L_Prototip` | П-2 |
+| `Pogoda` | `BP_Pogoda`, уже стоит в `L_Prototip` | П-3 |
+| `Vyzhivanie` | `BPC_Vyzhivanie` | П-4 |
+| `Personazh` | `BP_Personazh`, на нём уже есть `Vyzhivanie`, `Inventar` и переменная `VnutriUkrytiya` | П-6 |
+| `Resursy` | `BPC_Inventar`, `BP_Koster`, `BP_Ukrytie` | П-7 |
+
+- `Faza` и предметы инвентаря это тип Name. Фазы пишутся как в `pogoda.csv`, предметы: `Drova` и `Eda`.
+- `FazaIzmenilas` передаёт `NovayaFaza`. Функции `BPI_Vzaimodeystvie` получают `Igrok`, это персонаж, который использует предмет.
+- `Golod` это сытость: 100 сыт, 0 голоден.
+- После правки CSV нажми Reimport на таблице. Если Unreal спросит файл, укажи его в папке `dannye`.
+
 ## Таблица погоды
 
 `dannye/pogoda.csv`: одна строка это одна фаза. Для баланса меняют только этот файл.
