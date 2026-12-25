@@ -37,10 +37,13 @@ try {
     }
     Write-Host "Unreal Engine: $Engine"
 
-    $level = Join-Path $project 'Content\NashaIgra\Levels\L_Polyana.umap'
-    if (-not (Test-Path $level)) { throw 'Нет уровня L_Polyana. Скачайте свежую версию репозитория.' }
-    if ((Get-Item $level).Length -lt 1000) {
-        throw 'Большие файлы не скачались. Выполните в папке игры: git lfs install, затем git lfs pull'
+    # Файл LFS, который не скачался, это короткий текст вместо настоящего файла
+    $content = Join-Path $project 'Content\NashaIgra'
+    if (Test-Path $content) {
+        $missing = Get-ChildItem $content -Recurse -File | Where-Object {
+            $_.Length -lt 200 -and (Get-Content $_.FullName -TotalCount 1) -like 'version https://git-lfs*'
+        }
+        if ($missing) { throw 'Большие файлы не скачались. Выполните в папке игры: git lfs install, затем git lfs pull' }
     }
 
     $templates = Join-Path $Engine 'Templates'
