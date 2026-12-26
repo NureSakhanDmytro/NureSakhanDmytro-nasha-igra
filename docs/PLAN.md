@@ -307,6 +307,12 @@
 
 Старые имена не меняем. Добавятся уровень `L_Korabl`, папки `Razgovory`, `Stseny` и `Korabl` и таблица `dannye/dialogi.csv`. Имена Blueprint в них выберем в задачах и впишем сюда, когда согласны все трое.
 
+`L_Korabl` уже есть (Г-1). В нём расставлены точки `TargetPoint`, у каждой такой же тег, как имя:
+
+- Экипаж: `Mesto_Administrator`, `Mesto_Povar`, `Mesto_Uchenyy_1` … `Mesto_Uchenyy_3`, `Mesto_Vrach_1`, `Mesto_Vrach_2`, `Mesto_Dizelist`, `Mesto_Mekhanik`
+- Остальное: `Mesto_Krovat` для сна, `Mesto_Poligon` для полигона на носу (предложение), `Final_na_bortu`, `Final_na_ldu` и `Final_staraya_smena` для последней сцены
+- Стены 120 см, крыш нет, чтобы героя было видно сверху. Прыгнуть за борт не дают невидимые преграды в папке `Pregrady`
+
 ## Таблица погоды
 
 `dannye/pogoda.csv`: одна строка это одна фаза. Для баланса меняют только этот файл.
