@@ -46,6 +46,8 @@ for o in mine:
         bm.to_mesh(me); bm.free(); me.materials.append(mat('Teplaya_kurtka_belaya','#e4e2da',.75)); P=np.array([o.matrix_world@v.co for v in me.vertices])
     if 'glaz' in o.name:
         L=co(me); r=np.hypot(L[:,0],L[:,2]); ca=me.color_attributes.new('Cvet','FLOAT_COLOR','POINT'); C=np.where((r<.0024)[:,None],.004,np.where((r<.0060)[:,None],srgb('#5a6b63'),(.62,.56,.52))); C=np.where(((r<.0062)&(r>.0053))[:,None],np.array(srgb('#5a6b63'))*.4,C); ca.data.foreach_set('color',np.c_[C,np.ones(len(C))].ravel()); print('EYE rings',np.round(np.unique(np.round(r[L[:,1]<0],4))[:12],4))
+    if 'glaz' in o.name:      # the eye shader works from the eye's own centre, on the skeleton the painted colour is used instead
+        nt=me.materials[0].node_tree; vc=nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name='Cvet'; nt.links.new(vc.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
     Q=stance(P); setco(me,Q); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); sc.collection.objects.link(n); R=weights(Q,n)
     gs=[n.vertex_groups.new(name=x) for x in BN]
     for i in range(len(Q)):
