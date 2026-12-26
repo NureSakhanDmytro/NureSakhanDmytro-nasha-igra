@@ -125,9 +125,9 @@ def ring(n,tree,c,ax,hs,offs,m,seg=40,rng=(0,360),solid=0,sub=1,maxr=.35,start=N
         for i in range(seg): i2=(i+1)%k; F.append((j*k+i,j*k+i2,(j+1)*k+i2,(j+1)*k+i))
     return obj(n,V,F,m,sub=sub,solid=solid)
 def tube(n,pts,r,m,seg=8,taper=None,sub=0,cap=True):
-    V=[];F=[]; pts=[Vector(p) for p in pts]
+    V=[];F=[]; pts=[Vector(p) for p in pts]; T_=[(pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]).normalized() for j in range(len(pts))]; ref=min((Vector(a) for a in((0,1,0),(0,0,1),(1,0,0))),key=lambda a:max(abs(t.dot(a)) for t in T_))   # one side for the whole tube, so it never twists
     for j,p in enumerate(pts):
-        t=(pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]).normalized(); u=t.cross(Vector((0,0,1)) if abs(t.z)<.9 else Vector((1,0,0))).normalized(); w=t.cross(u); q=r*(taper[j] if taper else 1)
+        t=T_[j]; u=t.cross(ref).normalized(); w=t.cross(u); q=r*(taper[j] if taper else 1)
         V+=[p+(u*math.cos(6.2832*i/seg)+w*math.sin(6.2832*i/seg))*q for i in range(seg)]
     for j in range(len(pts)-1): F+=[(j*seg+i,j*seg+(i+1)%seg,(j+1)*seg+(i+1)%seg,(j+1)*seg+i) for i in range(seg)]
     if cap: F+=[tuple(range(seg))[::-1],tuple(range(len(V)-seg,len(V)))]

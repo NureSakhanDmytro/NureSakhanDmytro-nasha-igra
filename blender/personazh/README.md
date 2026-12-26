@@ -5,7 +5,13 @@
 - `geroy.blend`: герой целиком, с лицом, волосами и бородой
 - `geroy_bez_litsa.blend`: то же самое, но с обычной головой из готового набора. Это основа для моделей экипажа
 
-Люди экипажа лежат в своих папках: [повар](povar/README.md). Как их делать, написано в [skripty](skripty/README.md).
+Люди экипажа лежат в своих папках: [повар](povar/README.md), [механик](mekhanik/README.md), [дизелист](dizelist/README.md), [системный администратор](administrator/README.md), [первый учёный](uchenyy_1/README.md), [вторая учёная](uchenyy_2/README.md), [третий учёный](uchenyy_3/README.md). Как их делать, написано в [skripty](skripty/README.md).
+
+![Весь готовый экипаж рядом с героем](kartinki/ekipazh.png)
+
+![Лица: механик, дизелист, администратор, трое учёных](kartinki/ekipazh_litsa.png)
+
+![Экипаж под углом игровой камеры](kartinki/ekipazh_igra.png)
 
 ## Лицо
 

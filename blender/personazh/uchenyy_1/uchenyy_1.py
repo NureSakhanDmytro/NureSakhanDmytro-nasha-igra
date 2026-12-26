@@ -1,0 +1,14 @@
+# Первый учёный: мужчина, 62 года, сухой, обветренный, седые волосы назад и короткая борода, фиолетовый свитер, термос
+import sys; exec(open(__file__.replace('\\','/').rsplit('/',2)[0]+'/skripty/chelovek.py',encoding='utf8').read())
+D=Def().fn(figura(.15,.05,-.25)).scale((0,-.05,1.50),(.12,.12,.05),(.94,1.0,1.0)).scale((0,-.03,1.60),(.12,.14,.06),(.98,1.02,1.05)).bump((.052,-.10,1.512),(.022,.03,.022),(-.006,.006,0)).bump((.056,-.10,1.547),(.017,.03,.011),(.004,-.005,0)).bump((0,-.156,1.556),(.009,.03,.013),(0,-.009,0)).scale((0,-.160,1.530),(.02,.03,.018),(.95,1.15,1.05)).bump((0,-.172,1.524),(.008,.014,.007),(0,-.002,-.004)).bump((.036,-.128,1.583),(.018,.02,.0045),(0,-.002,-.0050)).bump((.028,-.135,1.594),(.022,.02,.008),(0,-.004,-.003))
+telo('male',D,'#bd8567',.006,.99,shcheki=.55,glaza='#7f97a3')
+for z in(1.610,1.619,1.628,1.637): groove(me,[(0,z),(.022,z+.0015),(.044,z-.002)],.0009,.0024)
+groove(me,[(.021,1.531),(.031,1.517),(.041,1.499),(.043,1.486)],.0024,.0032); groove(me,[(.0055,1.584),(.007,1.599)],.0012,.0022); groove(me,[(.022,1.560),(.034,1.5555),(.046,1.559)],.0011,.0026)
+for a in((.0595,1.577,.071,1.584),(.060,1.572,.073,1.573),(.0585,1.567,.069,1.561),(.057,1.562,.064,1.551)): groove(me,[a[:2],a[2:]],.0010,.0017)
+H=[mat('Volosy','#a9a6a0',.55),mat('Volosy_belye','#d6d3cc',.55)]
+volosy('volosy',golova(-.098,1.648,True,1.497),7200,lambda p:(p.x*4,1.0,(.25 if p.z>1.64 else -.55)),lambda p:.034 if p.z>1.62 else .024,H,.34,4,.0014,.14,.0004); brovi(H,.0054,520,L=.011); boroda(H,.014,3000,lift=.35)
+SW=mat('Sviter','#6d4d8f',.95,noise=.14,bump=.45,scale=300); BE=mat('Uzor','#d9d4e0',.95,noise=.08,bump=.45,scale=300); BR=mat('Bryuki','#4a453f',.9,noise=.15,bump=.25,scale=500); RE=mat('Remen','#4a3528',.6,bump=.2); ME=mat('Termos','#9aa5ab',.28,metal=1); CH=mat('Chyornoe','#24282b',.6)
+b=bryuki(BR); s=verkh('sviter',SW,body,.97,.86,.019,.9); bands(s,[1.165,1.180,1.200,1.240,1.260,1.275],[SW,BE,SW,BE,SW,BE,SW]); manzhety('sviter_manzhet',SW,.95,None,.026,(.016,.024,.026,.022,.010)); vorot('sviter_vorot',SW,(-.014,.004,.030,.052,.056,.046),(.026,.024,.019,.017,.012,.007))
+b2=bvh(T,b,s); poyas(b2,RE,.985); ring(WHO+'_sviter_rezinka',bvh(s),(0,-.02,.878),(0,0,1),(-.024,-.020,.018,.022),(-.004,.004,.004,.0),SW,56,maxr=.25)
+a=math.radians(68); q=rad(b2,a,.93)+.040; cx,cy=math.sin(a)*q,-.02-math.cos(a)*q; tube(WHO+'_instrument_termos',[(cx,cy,.800),(cx,cy,.806),(cx,cy,.965),(cx,cy,.980)],.031,ME,20,[.94,1,1,.90],sub=1); tube(WHO+'_instrument_kryshka',[(cx,cy,.978),(cx,cy,.984),(cx,cy,1.022),(cx,cy,1.028)],.027,CH,20,[.95,1,1,.90],sub=1); tube(WHO+'_instrument_remeshok',[(cx+.034*math.cos(t),cy+.034*math.sin(t),.925) for t in np.linspace(0,6.2832,21)],.005,RE,6,cap=False)
+teplaya(.014,'#6d4d8f'); botinki('#4a3528'); gotovo(('sviter_vorot','sviter_manzhet','sviter_rezinka','poyas','instrument'))

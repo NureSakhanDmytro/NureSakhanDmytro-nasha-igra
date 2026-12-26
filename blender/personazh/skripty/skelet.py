@@ -24,15 +24,15 @@ def stance(P):
     cx=s*.15; cy=.03; X=P[:,0]-cx; Y=P[:,1]-cy; c,n=np.cos(f),np.sin(f); P[:,0]=cx+X*c-Y*n; P[:,1]=cy+X*n+Y*c; return P
 def weights(P,o):
     R=np.zeros((len(P),len(BN)))
-    if any(k in o.name for k in('volosy','usy','glaz')): R[:,bi['head']]=1; return R
+    if any(k in o.name for k in('volosy','usy','glaz','boroda','brovi','ochki','naushniki','shapka')): R[:,bi['head']]=1; return R
     if 'podoshva' in o.name:
         s='l' if o.location.x+P[:,0].mean()>0 else 'r'; t=sm(-P[:,1],.075,.115); R[:,bi['foot_'+s]]=1-t; R[:,bi['ball_'+s]]=t; return R
-    if 'cherpak' in o.name: R[:,bi['pelvis']]=1; return R
+    if 'cherpak' in o.name or 'instrument' in o.name: R[:,bi['pelvis']]=1; return R
     for i,p in enumerate(P):
         q,n,f,_=tree.find_nearest(Vector(p)); vs=F[f]; k=poly_3d_calc([V[j] for j in vs],q); R[i]=sum(a*W[j] for a,j in zip(k,vs))
     if any(x in o.name for x in('fartuk','polotentse','bant')):       # the apron follows the hips and only partly the thighs
         t=1-sm(P[:,2],.80,1.0); lg=[bi['thigh_l'],bi['thigh_r']]; l=sm(P[:,0],-.16,.16); k=.55*t; R=R*(P[:,2]>1.0)[:,None]; m=P[:,2]<=1.0; R[m]=0; R[m,bi['pelvis']]=1-k[m]; R[m,lg[0]]=k[m]*l[m]; R[m,lg[1]]=k[m]*(1-l[m])
-    if any(x in o.name for x in('teplaya','kurtka','bryuki')):
+    if any(x in o.name for x in('teplaya','kurtka','bryuki','kombinezon','zhilet','sviter','khudi','rubashka')):
         e,d=adj(len(P),[tuple(p.vertices) for p in o.data.polygons]); R=lap(R,e,d,6)
     for i in np.where(R.sum(1)<1e-6)[0]: R[i,bi['spine_02']]=1
     return R/R.sum(1)[:,None]
@@ -40,12 +40,15 @@ out=[]
 for o in mine:
     me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); P=np.array([o.matrix_world@v.co for v in me.vertices])
     n=bpy.data.objects.new(o.name.replace(WHO,'SK_'+WHO,1),me); 
-    if o.name==WHO+'_teplaya_kurtka': # the white shoulders become a separate material
+    if o.name==WHO+'_teplaya_kurtka' and len(me.materials)==1: # the white shoulders become a separate material
         bm=__import__('bmesh').new(); bm.from_mesh(me); __import__('bmesh').ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,1.19-o.matrix_world.translation.z*0),plane_no=(0,0,1)); 
         for f in bm.faces: f.material_index=int(f.calc_center_median().z>1.19)
         bm.to_mesh(me); bm.free(); me.materials.append(mat('Teplaya_kurtka_belaya','#e4e2da',.75)); P=np.array([o.matrix_world@v.co for v in me.vertices])
     if 'glaz' in o.name:
-        L=co(me); r=np.hypot(L[:,0],L[:,2]); ca=me.color_attributes.new('Cvet','FLOAT_COLOR','POINT'); C=np.where((r<.0024)[:,None],.004,np.where((r<.0060)[:,None],srgb('#5a6b63'),(.62,.56,.52))); C=np.where(((r<.0062)&(r>.0053))[:,None],np.array(srgb('#5a6b63'))*.4,C); ca.data.foreach_set('color',np.c_[C,np.ones(len(C))].ravel()); print('EYE rings',np.round(np.unique(np.round(r[L[:,1]<0],4))[:12],4))
+        ey=o.get('tsvet','#5a6b63')
+        L=co(me); r=np.hypot(L[:,0],L[:,2]); ca=me.color_attributes.new('Cvet','FLOAT_COLOR','POINT'); C=np.where((r<.0024)[:,None],.004,np.where((r<.0060)[:,None],srgb(ey),(.62,.56,.52))); C=np.where(((r<.0062)&(r>.0053))[:,None],np.array(srgb(ey))*.4,C); ca.data.foreach_set('color',np.c_[C,np.ones(len(C))].ravel()); print('EYE rings',np.round(np.unique(np.round(r[L[:,1]<0],4))[:12],4))
+    if 'glaz' in o.name:      # the eye shader works from the eye's own centre, on the skeleton the painted colour is used instead
+        nt=me.materials[0].node_tree; vc=nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name='Cvet'; nt.links.new(vc.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
     Q=stance(P); setco(me,Q); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); sc.collection.objects.link(n); R=weights(Q,n)
     gs=[n.vertex_groups.new(name=x) for x in BN]
     for i in range(len(Q)):
