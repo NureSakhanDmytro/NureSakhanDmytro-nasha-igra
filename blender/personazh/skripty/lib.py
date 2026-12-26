@@ -16,4 +16,4 @@ def sheet(names,out,cols):
     import numpy as np
     ims=[bpy.data.images.load(B+'kartinki/'+n,check_existing=False) for n in names]; a=[np.array(i.pixels[:]).reshape(i.size[1],i.size[0],4) for i in ims]
     while len(a)%cols: a.append(np.zeros_like(a[0]))
-    r=np.concatenate([np.concatenate(a[k:k+cols],1) for k in range(0,len(a),cols)][::-1],0); o=bpy.data.images.new('l',r.shape[1],r.shape[0]); o.pixels=r.ravel().tolist(); o.filepath_raw=B+'kartinki/'+out; o.file_format='PNG'; o.save(); [__import__('os').remove(B+'kartinki/'+n) for n in names]      # single frames are not needed any more
+    r=np.concatenate([np.concatenate(a[k:k+cols],1) for k in range(0,len(a),cols)][::-1],0); o=bpy.data.images.new('l',r.shape[1],r.shape[0]); o.pixels=r.ravel().tolist(); o.filepath_raw=B+'kartinki/'+out; o.file_format='PNG'; o.save()

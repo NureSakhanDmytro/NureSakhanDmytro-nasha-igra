@@ -3,11 +3,9 @@ k=sys.argv[-1]; setup(620,760); z=1.60
 TC=bpy.data.collections['Teplaya_kurtka']; TC.hide_render='kurtka' not in k
 if 'kurtka' in k:
     for o in bpy.data.objects:
-        if o.get('pod_kurtkoy'): o.hide_render=True
-    for o in bpy.data.objects:
         if any(x in o.name for x in('fartuk','lyamka','bant','polotentse','cherpak',WHO+'_vorotnik','manzhet_')): o.hide_render=not o.name.startswith(WHO+'_teplaya')
 if k=='odezhda':     # work clothes and the warm jacket without the person
-    tc=set(TC.all_objects); rab=lambda o:o not in tc and not any(x in o.name for x in('telo','glaz','volosy','usy','boroda','brovi')); r=[]
+    tc=set(TC.all_objects); rab=lambda o:o not in tc and not any(x in o.name for x in('telo','glaz','volosy','usy')); r=[]
     for n,f in(('o1',rab),('o2',lambda o:o in tc)):
         TC.hide_render=n=='o1'
         for o in bpy.data.objects:
