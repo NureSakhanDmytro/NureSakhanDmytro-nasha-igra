@@ -333,6 +333,7 @@
 - Разговор начинается и идёт дальше клавишей E героя из Г-2. `VremennayaE` у `BP_Razgovory` включает свою подсказку и E для уровней без него. С `BP_Personazh` должно быть выключено, иначе E сработает дважды.
 - История с ящиком хранится в `BP_Razgovory`. `Yashchik`: `None`, `Soglasen`, `Otkaz`, `Otkryt`, `Mir`, `Ne_otkryl`. `Otnosheniya_mekhanikov` это их отношения между собой: 0 в ссоре, -1 стало хуже после отказа, 1 помирились. Сохранения между уровнями пока нет.
 - Текст громкоговорителя стоит у точки `Mesto_Krovat` со сдвигом `SdvigGromkogovoritelya`.
+- Пока идут мысль героя и громкоговоритель, `Obyavlenie` равно `true`: заговорить ни с кем нельзя, `Nachat` пропускает только `PervayaFraza`. Ходить можно.
 - Отношение людей к герою: `Otnosheniya` в `BP_Razgovory`, для каждого имени (`Povar`, `Mekhanik`, `Dizelist`) своё число, у остальных 0. Узнать его можно через `OtnoshenieK(Kto)`, изменить через `IzmenitOtnoshenie(Kto, Stroka)`. Числа лежат в `dannye/otnosheniya.csv`, таблица `DT_Otnosheniya`. Потом это переедет в общую систему отношений.
 - Просьба повара хранится в `Pomoshch_povaru`: `None`, `Obeshchal`, `Otkaz`, `Mozhet`, `Pomog`, `Ne_prishel`. Задача на базе один раз вызывает `ItogPomoshchiPovaru(Pomog)`: `true`, если герой помог с припасами, `false`, если срок вышел.
 - Сцена конца плавания один раз вызывает `ItogYashchika`: если герой обещал открыть ящик и не открыл, механик и дизелист немного обижаются.
