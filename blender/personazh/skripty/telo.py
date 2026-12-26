@@ -1,9 +1,9 @@
 # Shared tools for the crew: body from Human Base Meshes, clothes built on top of the body, strand hair
-exec(open(__file__.replace('\\','/').rsplit('/',1)[0]+'/lib.py',encoding='utf8').read())
+exec(open(__file__.replace('\\','/').rsplit('/',2)[0]+'/skripty/lib.py',encoding='utf8').read())
 import numpy as np, random
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
-SRC=B+'osnova/human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend'
+SRC=P+'osnova/human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend'
 sm=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 def co(me): a=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',a); return a.reshape(-1,3)
 def setco(me,a): me.vertices.foreach_set('co',a.ravel()); me.update()

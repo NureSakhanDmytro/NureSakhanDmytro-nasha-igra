@@ -1,6 +1,9 @@
 import bpy,math
 from mathutils import Vector
-B=__import__('os').path.abspath(__file__).replace('\\','/').rsplit('/',2)[0]+'/'
+_d=__import__('os').path.dirname(__import__('os').path.abspath(__file__)).replace('\\','/')
+P=_d.rsplit('/',1)[0]+'/'                                                                  # blender/personazh
+B=(__import__('os').path.dirname(bpy.data.filepath).replace('\\','/') or _d)+'/'           # folder of the person who is open
+WHO=B.rstrip('/').rsplit('/',1)[1].capitalize(); __import__('os').makedirs(B+'kartinki',exist_ok=True)
 def setup(w=700,h=700,bg=(.02,.03,.047)):
     sc=bpy.context.scene; ids=[e.identifier for e in sc.render.bl_rna.properties['engine'].enum_items]; sc.render.engine='BLENDER_EEVEE' if 'BLENDER_EEVEE' in ids else 'BLENDER_EEVEE_NEXT'
     sc.render.resolution_x=w; sc.render.resolution_y=h; sc.eevee.taa_render_samples=24; wo=bpy.data.worlds.new('fon'); sc.world=wo; wo.use_nodes=True; b=wo.node_tree.nodes['Background']; b.inputs[0].default_value=(*bg,1); b.inputs[1].default_value=2

@@ -1,4 +1,4 @@
-import sys; exec(open(__file__.replace('\\','/').rsplit('/',1)[0]+'/telo.py',encoding='utf8').read())
+import sys; exec(open(__file__.replace('\\','/').rsplit('/',2)[0]+'/skripty/telo.py',encoding='utf8').read())
 T,low,fs,hs,eyes=load('male')
 # ---- body: stocky, 50 years old, belly, wide shoulders ----
 def stocky(P,N):

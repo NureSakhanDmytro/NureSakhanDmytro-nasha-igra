@@ -1,7 +1,7 @@
-# Puts a crew member on the hero's skeleton: legs moved to the hero's stance, weights from the hero's body, export for Unreal
+# Puts a crew member on the hero's skeleton: legs moved to the hero's stance, weights from the hero's body. Then eksport.py writes the FBX
 import sys; exec(open(__file__.replace('\\','/').rsplit('/',1)[0]+'/telo.py',encoding='utf8').read())
 from mathutils.interpolate import poly_3d_calc
-WHO='Povar'; HERO=next(p for p in(B+'../personazh/geroy_bez_litsa.blend',B+'geroy/geroy_bez_litsa.blend') if __import__('os').path.exists(p)); dg=bpy.context.evaluated_depsgraph_get(); sc=bpy.context.scene
+HERO=P+'geroy_bez_litsa.blend'; dg=bpy.context.evaluated_depsgraph_get(); sc=bpy.context.scene
 parts=['Telo_tors','Telo_nogi','Telo_ruka_L','Telo_ruka_R','Telo_stupnya_L','Telo_stupnya_R','Telo_golova','Telo_kist_L','Telo_kist_R']
 mine=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith(WHO)]
 with bpy.data.libraries.load(HERO,link=False) as (a,b): b.objects=['Geroy']+parts; b.actions=['A_Stoit','A_Idet']
@@ -55,18 +55,8 @@ for o in mine:
     n.parent=arm; m=n.modifiers.new('Skelet','ARMATURE'); m.object=arm; out.append((o,n))
 for o in b.objects[1:]: bpy.data.objects.remove(o)
 for o,n in out: nm=n.name; bpy.data.objects.remove(o); n.name=nm
-bpy.ops.wm.save_as_mainfile(filepath=B+'povar_skelet.blend')
-def group(name,cond):
-    bpy.ops.object.select_all(action='DESELECT'); L=[n for _,n in out if cond(n.name)]; c=[]
-    for n in L: d=n.copy(); d.data=n.data.copy(); sc.collection.objects.link(d); c.append(d); d.select_set(True)
-    bpy.context.view_layer.objects.active=c[0]
-    if len(c)>1: bpy.ops.object.join()
-    j=bpy.context.object; j.name=name; nt=sum(len(p.vertices)-2 for p in j.data.polygons); print('GROUP',name,'tris',nt,[m.name for m in j.data.materials])
-    bpy.ops.object.select_all(action='DESELECT'); j.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active=arm
-    bpy.ops.export_scene.fbx(filepath=B+f'fbx/{name}.fbx',use_selection=True,object_types={'ARMATURE','MESH'},add_leaf_bones=False,bake_anim=False,mesh_smooth_type='FACE',colors_type='LINEAR',use_armature_deform_only=True,armature_nodetype='NULL'); bpy.data.objects.remove(j)
-arm.name='root'; import os; os.makedirs(B+'fbx',exist_ok=True)
+bpy.ops.wm.save_as_mainfile(filepath=B+WHO.lower()+'_skelet.blend')
 warm=lambda n:'teplaya' in n
-group('SK_Povar',lambda n:not warm(n)); group('SK_Povar_teplaya_kurtka',warm)
 # check: walk pose
 arm.animation_data_create(); act=bpy.data.actions['A_Idet']; arm.animation_data.action=act
 if hasattr(arm.animation_data,'action_slot') and act.slots: arm.animation_data.action_slot=act.slots[0]
