@@ -129,7 +129,7 @@ def hull(name, z1, z2, bottom=False):
 hull('Korpus_niz', KEEL, -590, True); hull('Korpus_sred', -590, -265); hull('Korpus_verkh', -265, -20)
 
 # палуба с проёмом лестницы
-g = G(); HOLE = [(-700, -420), (-120, -420), (-120, -240), (-700, -240)]
+g = G(); HOLE = [(-700, -425), (-310, -425), (-310, -295), (-700, -295)]
 g.plate(outline(0), HOLE, 0, 'Paluba_dosk'); g.plate(outline(0), HOLE, -20, 'Tryum')
 o = outline(0); o2 = outline(-20)
 for i in range(len(o)):
@@ -139,7 +139,7 @@ g.bm.normal_update()
 for f in g.bm.faces:
     c = f.calc_center_median()
     if abs(f.normal.z) > .9: bad = (f.normal.z > 0) != (c.z > -10)
-    elif g.mats[f.material_index] == 'Metall': bad = f.normal.dot(Vector((-410, -330, -10))-c) < 0
+    elif g.mats[f.material_index] == 'Metall': bad = f.normal.dot(Vector((-505, -360, -10))-c) < 0
     else: bad = f.normal.dot(Vector((c.x-(1000 if c.x > 0 else -1500), c.y*3, 0)) if abs(c.x) > 1200 else Vector((0, c.y, 0))) < 0
     if bad: f.normal_flip()
 g.save('Paluba', False)
@@ -148,7 +148,7 @@ g = G()
 for y in range(-560, 561, 40):
     xs = [x for x in range(-2980, 3180, 20) if hw(x, 0)-14 > abs(y)]
     if len(xs) > 2:
-        cut = [(xs[0], -700), (-120, xs[-1])] if -420 <= y <= -240 else [(xs[0], xs[-1])]   # не над проёмом лестницы
+        cut = [(xs[0], -700), (-310, xs[-1])] if -425 <= y <= -295 else [(xs[0], xs[-1])]   # не над проёмом лестницы
         for a, b in cut: g.box(a, b, y-1, y+1, 0, .6, 'Shov')
 g.save('Paluba_shvy')
 
@@ -197,13 +197,13 @@ def win(g, ax, at, p, z1, z2, w, t=20):
     else: g.box(at-o, at+o, p-w/2-5, p+w/2+5, z1-5, z2+5, 'Bort_temnyy'); g.box(at-o-1, at+o+1, p-w/2, p+w/2, z1, z2, 'Steklo')
 HX1, HX2, HY = -900, 900, 440
 def house1(name, z1, z2):
-    g = G(); wall(g, 'x', -HY, HX1-10, HX2+10, z1, z2, [100]); wall(g, 'x', HY, HX1-10, HX2+10, z1, z2, [0]); wall(g, 'y', HX1, -HY, HY, z1, z2, [-150]); wall(g, 'y', HX2, -HY, HY, z1, z2)
+    g = G(); wall(g, 'x', -HY, HX1-10, HX2+10, z1, z2, [-200]); wall(g, 'x', HY, HX1-10, HX2+10, z1, z2, [0]); wall(g, 'y', HX1, -HY, HY, z1, z2, [-150]); wall(g, 'y', HX2, -HY, HY, z1, z2)
     if z1 > 0:
         for sg in (1, -1):
-            for x in [*range(-780, -120, 160), *range(260, 860, 140)]: port(g, 'x', HY*sg, x, 190, sg); port(g, 'x', HY*sg, x, 190, -sg)
+            for x in (-780, -620, -460, -320, 120, 260, 400, 540, 680, 820): port(g, 'x', HY*sg, x, 190, sg); port(g, 'x', HY*sg, x, 190, -sg)
         for y in range(-330, 331, 110): port(g, 'y', HX2, y, 190, 1)
         for y in (120, 260): port(g, 'y', HX1, y, 190, -1)
-        for x, y, ax in ((100, -HY, 'x'), (0, HY, 'x'), (HX1, -150, 'y')):       # козырьки и лампы над дверями
+        for x, y, ax in ((-200, -HY, 'x'), (0, HY, 'x'), (HX1, -150, 'y')):       # козырьки и лампы над дверями
             sg = -1 if (y < 0 or ax == 'y') else 1
             if ax == 'x': g.box(x-80, x+80, min(y, y+sg*50), max(y, y+sg*50), 238, 246, 'Bort_temnyy'); g.ball((x, y+sg*16, 262), (9, 9, 9), 'Lampa', 10, 6)
             else: g.box(x-50, x, y-80, y+80, 238, 246, 'Bort_temnyy'); g.ball((x-16, y, 262), (9, 9, 9), 'Lampa', 10, 6)
@@ -499,6 +499,31 @@ def _(g):
 def _(g):
     g.cyl((0, 0, 0), (0, 0, 6), 28, 'Metall'); g.cyl((0, 0, 6), (0, 0, 46), 6, 'Metall'); g.box(-28, 28, -28, 28, 46, 58, 'Tkan_chernaya', 5); g.box(-34, -22, -26, 26, 56, 122, 'Tkan_chernaya', 6); g.box(-32, -22, -16, 16, 122, 144, 'Tkan_chernaya', 5)
     for sg in (1, -1): g.box(-20, 18, sg*31-5, sg*31+5, 74, 80, 'Tkan_chernaya', 2); g.box(-6, 0, sg*31-3, sg*31+3, 56, 74, 'Metall')
+# трап: 13 ступеней по 30 см, подъём 340 см, ширина 130. Ноль внизу, подъём к носу (+X)
+@item('Trap')
+def _(g):
+    for i in range(13):
+        z = (i+1)*340/14; g.box(i*30-3, i*30+31, -61, 61, z-5, z, 'Metall'); g.box(i*30-5, i*30+3, -61, 61, z-6, z+.6, 'Zheltyy')
+    an = math.degrees(math.atan2(340, 390)); L = math.hypot(390, 340)+18
+    for sg in (1, -1):
+        g.box(195-L/2, 195+L/2, sg*63-2.5, sg*63+2.5, 170, 194, 'Korpus_krasnyy', rot=('Y', -an))
+        a, b = Vector((4, sg*63, 106)), Vector((390, sg*63, 436)); g.cyl(a, b, 3, 'Zheltyy', n=10); g.cyl(a-Vector((0, 0, 42)), b-Vector((0, 0, 42)), 1.8, 'Belyy', n=8)
+        for t in (0, .25, .5, .75, 1): p = a.lerp(b, t); g.cyl(p-Vector((0, 0, 86)), p, 2.4, 'Belyy', n=8)
+@item('Perila_proyoma')   # ограждение проёма вдоль трапа, 390 см по X, видно насквозь
+def _(g): rail(g, [(0, 0), (390, 0)], 0, 95, 97.5, 'Zheltyy', 3); g.box(0, 390, -2, 2, 0, 9, 'Zheltyy')
+@item('Perila_torets')    # ограждение торца проёма, 130 см по Y
+def _(g): rail(g, [(0, 0), (0, 130)], 0, 95, 65, 'Zheltyy', 3); g.box(-2, 2, 0, 130, 0, 9, 'Zheltyy')
+def znak(name, text, up):  # надпись на полу: читается вдоль +X, стрелка вверх или вниз по трапу
+    cu = bpy.data.curves.new(name, 'FONT'); cu.body = text; cu.size = 34 if len(text) < 6 else 27; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_line = .95; cu.resolution_u = 3
+    ob = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(ob); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); t = bmesh.new(); t.from_mesh(me); bpy.data.objects.remove(ob)
+    g = G(); g.box(-92, 92, -34, 34, 0, .5, 'Bort_temnyy'); g.join(t, Matrix.Translation((14, 0, .9)) @ Matrix.Diagonal((1, -1, 1, 1)), 'Zheltyy', False)
+    s = 1 if up else -1; f = [g.bm.verts.new((-74+dx, -s*dy, .9)) for dx, dy in ((-13, -2), (0, 20), (13, -2))]; g.face(f, 'Zheltyy'); f = [g.bm.verts.new((-74+dx, -s*dy, .9)) for dx, dy in ((-5, -20), (5, -20), (5, -2), (-5, -2))]; g.face(f, 'Zheltyy')
+    g.bm.normal_update()
+    for q in g.bm.faces:
+        if q.calc_center_median().z > .8 and q.normal.z < 0: q.normal_flip()
+    g.save(name, False)
+znak('Znak_paluba', 'ПАЛУБА', True); znak('Znak_rubka', 'РУБКА', True); znak('Znak_kayuty_vverh', 'КАЮТЫ', True); znak('Znak_kayuty_vniz', 'КАЮТЫ', False); znak('Znak_mashinnoe', 'МАШИНЫ', False); znak('Znak_paluba_vniz', 'ПАЛУБА', False)
 @item('Kapitan')         # фигура капитана, сидит в кресле лицом к носу
 def _(g):
     g.box(-16, 14, -20, 20, 56, 74, 'Tkan_chernaya', 6); g.box(-17, 9, -22, 22, 70, 118, 'Tkan_sinyaya', 8); g.cyl((-4, 0, 116), (-4, 0, 126), 6, 'Kozha'); g.ball((-3, 0, 136), (11, 10, 13), 'Kozha')
