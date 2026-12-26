@@ -13,3 +13,5 @@ __pycache__/
 UserEngine.ini
 UserGame.ini
 .mcp.json
+# Модели из Блендера, их заново делает blender/korabl/korabl_modeli.py
+blender/korabl/fbx/
