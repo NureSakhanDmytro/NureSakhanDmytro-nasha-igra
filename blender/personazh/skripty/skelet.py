@@ -1,7 +1,7 @@
 # Puts a crew member on the hero's skeleton: legs moved to the hero's stance, weights from the hero's body. Then eksport.py writes the FBX
 import sys; exec(open(__file__.replace('\\','/').rsplit('/',1)[0]+'/telo.py',encoding='utf8').read())
 from mathutils.interpolate import poly_3d_calc
-HERO=P+'geroy_bez_litsa.blend'; dg=bpy.context.evaluated_depsgraph_get(); sc=bpy.context.scene
+HERO=P+'geroy/geroy_bez_litsa.blend'; dg=bpy.context.evaluated_depsgraph_get(); sc=bpy.context.scene
 parts=['Telo_tors','Telo_nogi','Telo_ruka_L','Telo_ruka_R','Telo_stupnya_L','Telo_stupnya_R','Telo_golova','Telo_kist_L','Telo_kist_R']
 mine=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith(WHO)]
 with bpy.data.libraries.load(HERO,link=False) as (a,b): b.objects=['Geroy']+parts; b.actions=['A_Stoit','A_Idet']

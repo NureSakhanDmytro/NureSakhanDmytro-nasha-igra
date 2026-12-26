@@ -8,7 +8,7 @@
 
 1. Скачать Human Base Meshes 1.4.1 с blender.org и распаковать в `osnova/human-base-meshes-bundle-v1.4.1`. В репозиторий эта папка не попадает.
 2. `blender -b --factory-startup -P povar/povar.py` создаёт `povar/povar.blend`.
-3. `blender -b --factory-startup povar/povar.blend -P skripty/skelet.py` ставит повара на скелет из `geroy_bez_litsa.blend`.
+3. `blender -b --factory-startup povar/povar.blend -P skripty/skelet.py` ставит повара на скелет из `geroy/geroy_bez_litsa.blend`.
 4. `blender -b --factory-startup povar/povar_skelet.blend -P skripty/eksport.py` пишет FBX в `povar/fbx`.
 5. `blender -b povar/povar.blend -P skripty/foto.py -- lico` делает фото. Вместо `lico` можно `rost`, `kurtka`, `odezhda`, `igra`.
 
