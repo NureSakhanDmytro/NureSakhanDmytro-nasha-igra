@@ -16,6 +16,7 @@
 | Инструкция и задачи для ba3ilick | [docs/BA3ILICK.md](docs/BA3ILICK.md) |
 | Сила погоды | [dannye/pogoda.csv](dannye/pogoda.csv) |
 | Тепло, голод и другие числа | [dannye/vyzhivanie.csv](dannye/vyzhivanie.csv) |
+| Скорость героя, камера, дальность клавиши E | [dannye/personazh.csv](dannye/personazh.csv) |
 | Проект Unreal | `NashaIgra/NashaIgra.uproject` |
 | Правила для Клодов | [CLAUDE.md](CLAUDE.md) |
 
