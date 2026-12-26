@@ -1,7 +1,7 @@
 # Export to Unreal in centimetres. -- test : only the soles with several axis settings
 import bpy,sys
 from mathutils import Matrix
-B=__import__('os').path.abspath(__file__).replace('\\','/').rsplit('/',2)[0]+'/'; sc=bpy.context.scene; arm=next(o for o in bpy.data.objects if o.type=='ARMATURE'); arm.animation_data_clear()
+B=__import__('os').path.dirname(bpy.data.filepath).replace('\\','/')+'/'; WHO=B.rstrip('/').rsplit('/',1)[1].capitalize(); sc=bpy.context.scene; arm=next(o for o in bpy.data.objects if o.type=='ARMATURE'); arm.animation_data_clear()
 sc.unit_settings.system='METRIC'; sc.unit_settings.scale_length=.01; M=Matrix.Scale(100,4)
 ob=[o for o in bpy.data.objects if o.type=='MESH' and o.parent==arm]
 for o in ob: o.data.transform(M@o.matrix_world); o.matrix_parent_inverse.identity(); o.matrix_basis.identity()
@@ -23,4 +23,4 @@ if __name__=='__main__':
         for k,d in enumerate((90,-90)): root(d); group(f'T{k}',lambda n:'podoshva' in n,'-Z','Y')
     else:
         f,u='-Z','Y'; root(-90 if 'minus' in sys.argv else 90); warm=lambda n:'teplaya' in n
-        group('SK_Povar',lambda n:not warm(n),f,u); group('SK_Povar_teplaya_kurtka',warm,f,u)
+        group('SK_'+WHO,lambda n:not warm(n),f,u); group('SK_'+WHO+'_teplaya_kurtka',warm,f,u)

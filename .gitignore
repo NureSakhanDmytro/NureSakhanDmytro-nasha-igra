@@ -15,6 +15,6 @@ UserGame.ini
 .mcp.json
 # Модели из Блендера, их заново делает blender/korabl/korabl_modeli.py
 blender/korabl/fbx/
-blender/ekipazh/fbx/
+blender/personazh/*/fbx/
 # Основа тел с blender.org, скачивается отдельно
-blender/ekipazh/osnova/
+blender/personazh/osnova/
