@@ -29,4 +29,4 @@
 
 ## Откуда основа
 
-Тело и голова: Blender Human Base Meshes 1.4.1, автор Dan Ulrich, лицензия CC0. Скелет, движения и основная одежда взяты из `blender/personazh/geroy_bez_litsa.blend`, автор ba3ilick, и подогнаны под врача. Лицо, волосы, халат и сумка сделаны заново.
+Тело и голова: Blender Human Base Meshes 1.4.1, автор Dan Ulrich, лицензия CC0. Скелет, движения и основная одежда взяты из `blender/personazh/geroy/geroy_bez_litsa.blend`, автор ba3ilick, и подогнаны под врача. Лицо, волосы, халат и сумка сделаны заново.

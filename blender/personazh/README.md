@@ -4,6 +4,8 @@
 
 - [geroy](geroy/README.md): главный герой
 - [povar](povar/README.md): повар
+- [vrach_1](vrach_1/README.md): врач (лікарка)
+- [vrach_2](vrach_2/README.md): второй врач (лікар)
 - [skripty](skripty/README.md): общие скрипты и порядок, как делать новых людей и переносить их в Unreal
 
 Новую модель кладите рядом в папку с её именем и добавляйте строку сюда.
