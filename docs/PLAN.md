@@ -328,9 +328,11 @@
 Герой (Г-2), папка `Content/NashaIgra/Personazh/Geroy`:
 
 - `Setki`: тело и одежда отдельными вещами на одном скелете `SK_Geroy_Skeleton`. Имена костей как у манекена Unreal
-- `Dvizheniya`: `A_Stoit`, `A_Idet`, `A_Bezhit` и `BS_Khodba_Beg`, который смешивает их по скорости. Шаги сделаны под `Khodba_m_s` и `Beg_m_s`: если поменять эти числа, ноги будут скользить
+- `Dvizheniya`: `A_Stoit`, `A_Idet`, `A_Bezhit`, позы прыжка `A_Prised_…`, `A_Vzlet_…`, `A_Padenie_…` и `BS_Dvizhenie`, который смешивает их по скорости и фазе прыжка. Шаги сделаны под `Khodba_m_s` и `Beg_m_s`: если поменять эти числа, ноги будут скользить
 - `BP_Personazh`: переменные `Shapka_nadeta`, `Kapyushon_nadet` и `Kurtka_rasstegnuta` вместе с функцией `OdetGeroya` меняют одежду
-- Разгон, торможение и скорость разворота лежат в `dannye/personazh.csv`
+- Разгон, торможение, разворот, прыжок и наклон тела лежат в `dannye/personazh.csv`, считает их функция `FizikaGeroya` в `BP_Personazh`. Землю под ногами проверяет стандартное движение Unreal
+- Для Г-4: `Ves_mnozhitel` (вес вещей), `Sily_mnozhitel` (усталость) и `Pol_mnozhitel` (скользкий пол) у `BP_Personazh` сейчас равны 1. Меняйте их из своих Blueprint
+- Модель, описание и картинки: `blender/personazh/geroy`
 - Основа тела взята из набора Blender Human Base Meshes 1.4.1 (модель Body Male - Realistic, автор Dan Ulrich, лицензия CC0). Это исключение из правила «всё рисуем сами», так решил ba3ilick. Одежда, волосы, скелет и движения свои
 
 Экипаж, папка `Content/NashaIgra/Personazh/Ekipazh`:
