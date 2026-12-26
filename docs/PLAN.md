@@ -310,7 +310,9 @@
 `L_Korabl` уже есть (Г-1). В нём расставлены точки `TargetPoint`, у каждой такой же тег, как имя:
 
 - Экипаж: `Mesto_Administrator`, `Mesto_Povar`, `Mesto_Uchenyy_1` … `Mesto_Uchenyy_3`, `Mesto_Vrach_1`, `Mesto_Vrach_2`, `Mesto_Dizelist`, `Mesto_Mekhanik`
+- Капитан: `Mesto_Kapitan` на мостике
 - Остальное: `Mesto_Krovat` для сна, `Mesto_Poligon` для полигона на носу (предложение), `Final_na_bortu`, `Final_na_ldu` и `Final_staraya_smena` для последней сцены
+- Спальных мест 17: пять кают на двоих для экспедиции, кубрик на шесть моряков и каюта капитана. Каюты нужны по решению Димы, число моряков предложил его Клод. Чья кровать, видно по имени: `Krovat_Povar`, `Krovat_Moryak_1`
 - Стены 120 см, крыш нет, чтобы героя было видно сверху. Прыгнуть за борт не дают невидимые преграды в папке `Pregrady`
 
 ## Таблица погоды
