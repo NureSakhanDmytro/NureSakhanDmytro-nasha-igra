@@ -30,6 +30,17 @@
                     {
                         "Name":  "EditorScriptingUtilities",
                         "Enabled":  true
+                    },
+                    {
+                        "Name":  "ChaosClothAsset",
+                        "Enabled":  true
+                    },
+                    {
+                        "Name":  "ChaosClothAssetEditor",
+                        "Enabled":  true,
+                        "TargetAllowList":  [
+                                                "Editor"
+                                            ]
                     }
                 ]
 }
