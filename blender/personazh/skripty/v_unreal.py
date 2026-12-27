@@ -88,6 +88,75 @@ def podrobnyy(o):
     return n
 
 
+def glaza_naruzhu(o):
+    """Игра не рисует грани, повёрнутые от камеры. Разворачиваем их наружу, а невидимую заднюю половину глаза убираем."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    sx = {s: [f for f in bm.faces if (f.calc_center_median().x > 0) == s] for s in (True, False)}
+    nazad = []
+    for fs in sx.values():
+        c = sum((f.calc_center_median() for f in fs), Vector()) / len(fs)
+        kr = [f for f in fs if f.normal.dot(f.calc_center_median() - c) < 0]
+        print("GLAZ", o.name, "vyvernuto", len(kr), "iz", len(fs))
+        bmesh.ops.reverse_faces(bm, faces=kr)
+        nazad += [f for f in fs if f.calc_center_median().y > c.y + .002]
+    bmesh.ops.delete(bm, geom=nazad, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def napravleniya(n):
+    k = np.arange(n) + .5
+    z, a = 1 - 2 * k / n, k * math.pi * (1 + 5 ** .5)
+    return [Vector((math.cos(x) * (1 - y * y) ** .5, math.sin(x) * (1 - y * y) ** .5, y)) for x, y in zip(a, z)]
+
+
+def naruzhu(objs):
+    """Целые куски сетки, повёрнутые внутрь (штанины, накладки), разворачиваем: игра рисует только лицевую сторону.
+    Кусок вывернут, если снаружи видна в основном его изнанка."""
+    V, F, b = [], [], 0
+    for o in objs:
+        V += [v.co[:] for v in o.data.vertices]
+        F += [[i + b for i in p.vertices] for p in o.data.polygons]
+        b += len(o.data.vertices)
+    t, S = BVHTree.FromPolygons(V, F), napravleniya(48)
+    for o in objs:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bylo, doloy, vsego = set(), [], 0
+        for f0 in bm.faces:
+            if f0 in bylo:
+                continue
+            kus, st = [], [f0]
+            bylo.add(f0)
+            while st:
+                f = st.pop()
+                kus.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g not in bylo:
+                            bylo.add(g)
+                            st.append(g)
+            vsego += 1
+            l = r = 0
+            for f in kus[::max(1, len(kus) // 150)]:
+                c, n = f.calc_center_median(), f.normal
+                for d in S:
+                    q = d.dot(n)
+                    if abs(q) > .2 and t.ray_cast(c + n * math.copysign(.0006, q), d, 3)[0] is None:
+                        if q > 0:
+                            l += 1
+                        else:
+                            r += 1
+            if r > 2 * l and r > 5:
+                doloy.append((len(kus), r, l))
+                bmesh.ops.reverse_faces(bm, faces=kus)
+        if doloy:
+            print("VYVERNUTY", o.name, "kuskov", len(doloy), "iz", vsego, sorted(doloy, reverse=True)[:8], flush=True)
+            bm.to_mesh(o.data)
+        bm.free()
+
+
 def cvet_mat(m):
     b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if not b:
@@ -215,9 +284,7 @@ def ubrat_skrytoe(objs, eschyo):
         F += [[i + b for i in p.vertices] for p in o.data.polygons]
         b += len(o.data.vertices)
     t = BVHTree.FromPolygons(V, F)
-    k = np.arange(64) + .5
-    z, a = 1 - 2 * k / 64, k * math.pi * (1 + 5 ** .5)
-    S = [Vector((math.cos(x) * (1 - y * y) ** .5, math.sin(x) * (1 - y * y) ** .5, y)) for x, y in zip(a, z)]
+    S = napravleniya(64)
     for o in objs:
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -293,9 +360,9 @@ def razlozhit(objs, tex):
     """Каждая вещь получает свой прямоугольник текстуры: издалека цвета соседних вещей не смешиваются."""
     gr = {}
     for o in objs:
-        k = next((x for x in ("Kombinezon", "khalat", "Sviter", "Shtany", "Botinki", "golova", "kist", "sumka") if x in o.name), "raznoe")
+        k = next((x for x in ("Kombinezon", "khalat", "Sviter", "Shtany", "Botinki", "golova", "kist", "glaz", "sumka") if x in o.name), "raznoe")
         gr.setdefault("Sviter" if "Telo_tors" in o.name else k, []).append(o)
-    pl = sorted(((sum(f.area for o in g for f in o.data.polygons) ** .8, k) for k, g in gr.items()), reverse=True)
+    pl = sorted((((12 if k == "glaz" else 1) * sum(f.area for o in g for f in o.data.polygons) ** .8, k) for k, g in gr.items()), reverse=True)
 
     def delit(q, x, y, w, h):
         if len(q) == 1:
@@ -392,9 +459,12 @@ for o in src:
     elif "volosy" in o.name or "brovi" in o.name:
         volosy.append((h, "gotovye"))
     elif any(x in o.name.lower() for x in ("golova", "kist", "glaz")):
+        if "glaz" in o.name.lower():
+            glaza_naruzhu(h)
         telo.append(h)
     else:
         odezhda.append(h)
+naruzhu([h for h in telo + odezhda if "glaz" not in h.name.lower()])
 n_ = sum(treug(x[0]) for x in volosy if isinstance(x, tuple))
 for i, x in enumerate(volosy):
     if isinstance(x, tuple):
@@ -403,7 +473,7 @@ for i, x in enumerate(volosy):
         c[0].name = "Cvet"
 print("VOLOSY", [(o.name, treug(o)) for o in volosy], round(time.time() - t0, 1), flush=True)
 gt, go = [h for h in telo if "glaz" in h.name.lower()], sum(treug(h) for h in telo if "glaz" not in h.name.lower())
-pt = [(h, uprostit(h, .5 if h in gt else NASTR["telo"] / go, "golova" in h.name)) for h in telo]
+pt = [(h, uprostit(h, 1 if h in gt else NASTR["telo"] / go, "golova" in h.name)) for h in telo]
 gs = sum(treug(h) for h in odezhda)
 po = [(h, uprostit(h, max(NASTR["odezhda"] / gs, min(1, 700 / treug(h))))) for h in odezhda]
 khalat = next((n for h, n in po if "khalat" in h.name), None)
