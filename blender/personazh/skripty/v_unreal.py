@@ -105,6 +105,58 @@ def glaza_naruzhu(o):
     bm.free()
 
 
+def napravleniya(n):
+    k = np.arange(n) + .5
+    z, a = 1 - 2 * k / n, k * math.pi * (1 + 5 ** .5)
+    return [Vector((math.cos(x) * (1 - y * y) ** .5, math.sin(x) * (1 - y * y) ** .5, y)) for x, y in zip(a, z)]
+
+
+def naruzhu(objs):
+    """Целые куски сетки, повёрнутые внутрь (штанины, накладки), разворачиваем: игра рисует только лицевую сторону.
+    Кусок вывернут, если снаружи видна в основном его изнанка."""
+    V, F, b = [], [], 0
+    for o in objs:
+        V += [v.co[:] for v in o.data.vertices]
+        F += [[i + b for i in p.vertices] for p in o.data.polygons]
+        b += len(o.data.vertices)
+    t, S = BVHTree.FromPolygons(V, F), napravleniya(48)
+    for o in objs:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bylo, doloy, vsego = set(), [], 0
+        for f0 in bm.faces:
+            if f0 in bylo:
+                continue
+            kus, st = [], [f0]
+            bylo.add(f0)
+            while st:
+                f = st.pop()
+                kus.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g not in bylo:
+                            bylo.add(g)
+                            st.append(g)
+            vsego += 1
+            l = r = 0
+            for f in kus[::max(1, len(kus) // 150)]:
+                c, n = f.calc_center_median(), f.normal
+                for d in S:
+                    q = d.dot(n)
+                    if abs(q) > .2 and t.ray_cast(c + n * math.copysign(.0006, q), d, 3)[0] is None:
+                        if q > 0:
+                            l += 1
+                        else:
+                            r += 1
+            if r > 2 * l and r > 5:
+                doloy.append((len(kus), r, l))
+                bmesh.ops.reverse_faces(bm, faces=kus)
+        if doloy:
+            print("VYVERNUTY", o.name, "kuskov", len(doloy), "iz", vsego, sorted(doloy, reverse=True)[:8], flush=True)
+            bm.to_mesh(o.data)
+        bm.free()
+
+
 def cvet_mat(m):
     b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if not b:
@@ -232,9 +284,7 @@ def ubrat_skrytoe(objs, eschyo):
         F += [[i + b for i in p.vertices] for p in o.data.polygons]
         b += len(o.data.vertices)
     t = BVHTree.FromPolygons(V, F)
-    k = np.arange(64) + .5
-    z, a = 1 - 2 * k / 64, k * math.pi * (1 + 5 ** .5)
-    S = [Vector((math.cos(x) * (1 - y * y) ** .5, math.sin(x) * (1 - y * y) ** .5, y)) for x, y in zip(a, z)]
+    S = napravleniya(64)
     for o in objs:
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -414,6 +464,7 @@ for o in src:
         telo.append(h)
     else:
         odezhda.append(h)
+naruzhu([h for h in telo + odezhda if "glaz" not in h.name.lower()])
 n_ = sum(treug(x[0]) for x in volosy if isinstance(x, tuple))
 for i, x in enumerate(volosy):
     if isinstance(x, tuple):
