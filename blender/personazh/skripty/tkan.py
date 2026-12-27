@@ -1,7 +1,7 @@
 """Простые сетки ткани для одежды экипажа.
 blender -b --factory-startup -P skripty/tkan.py -- ПАПКА [имена]
 Берёт модели, выгруженные из игры, и таблицу, какая вершина к какой вещи относится (tkan_veshchi.py).
-Даёт SK_<Имя>_tkan.fbx, карту свободы T_<Имя>_svoboda.png (белое = 12 см) и <Имя>_tilo.json (капсулы тела)."""
+Даёт SK_<Имя>_tkan.fbx, карту свободы T_<Имя>_svoboda.png (белое = 7 см) и <Имя>_tilo.json (капсулы тела)."""
 import bpy, bmesh, math, os, sys, json, re
 import numpy as np
 from mathutils import Vector
@@ -73,8 +73,8 @@ def tverde(m, skilky):
     if len(me.polygons) > skilky:
         bpy.context.view_layer.objects.active = o; d = o.modifiers.new("d", "DECIMATE"); d.ratio = skilky / len(me.polygons); bpy.ops.object.modifier_apply(modifier="d")
     V = np.array([v.co[:] for v in o.data.vertices]).reshape(-1, 3); f = [p.vertices[:] for p in o.data.polygons if p.area > .005]; bpy.data.objects.remove(o); return V, f
-VS = 12.0     # самая большая свобода в сантиметрах; карта хранит долю от неё
-def rech(name, truby, tv, usi, mat, myaki=()):
+VS = 7.0     # самая большая свобода в сантиметрах; карта хранит долю от неё
+def rech(name, truby, tv, usi, mat, myaki=(), tyho=None):
     """truby: (сетка колец, дыры, маска видимых вершин, свобода(q, z)); tv: маски твёрдых вещей; usi: все вершины этого материала"""
     V, FF, UV, WW, SV, shm = [], [], [], [], [], []; b = 0; n = len(truby); nm_ = len(myaki); ns = n + nm_; ch = np.full(len(P), -1)
     def add_w(vs, m, k=10, d=.7):
@@ -89,8 +89,10 @@ def rech(name, truby, tv, usi, mat, myaki=()):
                 a, b_, c = A[q[0]], A[q[1]], A[j + 1, (i + 1) % C]
                 if np.dot(np.cross(b_ - a, c - a), a - A[j].mean(0)) < 0: q = q[::-1]
                 FF.append([b + jj * C + ii % C for jj, ii in q]); UV += [(x0 + (x1 - x0) * ii / C, .98 - .96 * jj / (J - 1)) for jj, ii in q]
+        if tyho is not None:      # где на ткани висит твёрдая вещь, ткань почти стоит
+            kt = KDTree(len(tyho)); [kt.insert(p, a) for a, p in enumerate(tyho)]; kt.balance()
         add_w(A.reshape(-1, 3), m); V.append(A.reshape(-1, 3)); ch[m] = k; shm += [k] * (J * C)
-        SV += [float(sv(j / (J - 1), A[j, i, 2])) / VS for j in range(J) for i in range(C)]; b += J * C
+        SV += [min(float(sv(j / (J - 1), A[j, i, 2])), 9 if tyho is None else .4 + 3.6 * float(sstep(4, 14, kt.find(A[j, i])[2]))) / VS for j in range(J) for i in range(C)]; b += J * C
     MY = []
     for k, (m, sk, sv) in enumerate(myaki):          # мягкая мелкая вещь (ветошь, полотенце): упрощённая копия, свобода по месту
         v, f = tverde(m, sk); g = np.array([sv(*x) for x in v]) / VS; mx = max(g.max(), 1e-3); x0, x1 = .9 * (n + k) / ns + .01, .9 * (n + k + 1) / ns - .01; lo, hi = v.min(0), v.max(0) + .01
@@ -165,7 +167,7 @@ KL_ = lambda rx: np.isin(KL, [i for i, x in enumerate(NM) if re.search(rx, x)]) 
 def reshta(pokr, usi, sk=70):
     """Всё, что не труба: каждая вещь отдельно, твёрдой копией"""
     return [(KL == k, sk) for k in np.unique(KL[usi & ~pokr]) if k >= 0 and (KL == k).sum() > 25 and not (pokr & (KL == k)).any()]
-SHT, SVI, RUK, KAP = 4., 2.5, 0., 3.     # штаны, свитер, рукава, капюшон: свобода с одежды героя, см
+SHT, SVI, RUK, KAP = 3., 1.5, 0., 3.     # штаны, свитер, рукава, капюшон: свобода с одежды героя, см
 def bryuki_svoboda(zv, zn): return lambda q, z: SHT * sstep(zv - 2, zv - 18, z) * sstep(zn + 5, zn + 15, z)
 CFG = sys.argv[sys.argv.index("--") + 2:] or ["Dizelist", "Mekhanik", "Administrator", "Vrach_1", "Vrach_2", "Povar"]
 for n in CFG:
@@ -176,7 +178,7 @@ for n in CFG:
         nt, r = nogi_truby(br, P[br][:, 2].max() - 6, P[br][:, 2].min()); zv = nt[0][0][0, 0, 2]
         rech("SK_Povar_bryuki_tkan", [(*x, bryuki_svoboda(P[fa][:, 2].min() + 4, P[br][:, 2].min())) for x in nt], [], br, "Bryuki")
         zk = P[ku][:, 2].min(); t = tors_truba(ku & ~a_, 138, zk + .6, 14, 24); rech("SK_Povar_kurtka_tkan", [(*t, lambda q, z: SVI * sstep(118, 92, z))] + [(*x, lambda q, z: RUK * sstep(.2, .6, q) * sstep(1, .8, q)) for x in rukava({s: ku & arm[s] for s in "lr"})], [], ku, "Kurtka_povara")
-        niz = P[fa][:, 2].min(); ma = fa & (P[:, 2] < 101); f = tors_truba(ma, 100, niz + .6, 14, 40, rozriz=True); rech("SK_Povar_fartuk_tkan", [(*f, lambda q, z: 9 * sstep(95, niz + 8, z))], [(fa & (P[:, 2] >= 97), 260)], fa, "Fartuk")
+        niz = P[fa][:, 2].min(); ma = fa & (P[:, 2] < 101); f = tors_truba(ma, 100, niz + .6, 14, 40, rozriz=True); rech("SK_Povar_fartuk_tkan", [(*f, lambda q, z: 4 * sstep(92, niz + 6, z))], [(fa & (P[:, 2] >= 97), 260)], fa, "Fartuk", tyho=P[sek("Metall_cherpak")])
         po = sek("Polotentse"); zt, zh = P[po][:, 2].min(), P[po][:, 2].max(); rech("SK_Povar_polotentse_tkan", [], [], po, "Polotentse", [(po, 160, lambda x, y, z: 5 * sstep(zh - 4, zt, z))]); tilo(n, r, korpus(t[0])); tilo(n + "_nogi", r, korpus(t[0], z_=.3), True); continue
     usi = KL >= 0
     if n in ("Dizelist", "Mekhanik"):
@@ -185,16 +187,16 @@ for n in CFG:
         tr = [(*x, bryuki_svoboda(76, zn)) for x in nt] + [(*t, lambda q, z: SVI * sstep(132, 120, z) * sstep(107, 113, z))] + [(*x, lambda q, z: RUK * sstep(.2, .5, q) * sstep(1, .8, q)) for x in rukava(ru)]
     elif n == "Administrator":
         sh, kh = KL_("Shtany"), KL_("Khudi$"); zn = P[sh][:, 2].min(); nt, r = nogi_truby(sh, 98, zn); t = tors_truba(kh & ~a_, 140, P[kh][:, 2].min() + .6, 16, 26)
-        tr = [(*x, bryuki_svoboda(84, zn)) for x in nt] + [(*t, lambda q, z: 4 * sstep(134, 108, z) * sstep(84, 95, z))] + [(*x, lambda q, z: RUK * sstep(.2, .5, q) * sstep(1, .8, q)) for x in rukava({s: KL_("rukav_" + s.upper()) for s in "lr"})]
+        tr = [(*x, bryuki_svoboda(84, zn)) for x in nt] + [(*t, lambda q, z: 2 * sstep(134, 108, z) * sstep(84, 95, z))] + [(*x, lambda q, z: RUK * sstep(.2, .5, q) * sstep(1, .8, q)) for x in rukava({s: KL_("rukav_" + s.upper()) for s in "lr"})]
     elif n == "Vrach_1":
         sh, kh = KL_("Shtany"), KL_("khalat"); zn = max(P[sh][:, 2].min(), 28); nt, r = nogi_truby(sh, 98, zn); t = tors_truba(kh & ~a_, 142, P[kh][:, 2].min() + .6, 24, 40, rozriz=True); print("DIRKY", t[1].sum(1).tolist())
-        tr = [(*x, lambda q, z: 0.) for x in nt] + [(*t, lambda q, z: 12 * sstep(100, 58, z))] + [(*x, lambda q, z: RUK * sstep(.2, .5, q) * sstep(1, .8, q)) for x in rukava({s: kh & arm[s] for s in "lr"})]
+        tr = [(*x, lambda q, z: 0.) for x in nt] + [(*t, lambda q, z: 7 * sstep(101, 76, z))] + [(*x, lambda q, z: RUK * sstep(.2, .5, q) * sstep(1, .8, q)) for x in rukava({s: kh & arm[s] for s in "lr"})]
     else:
         sh, kh = KL_("Shtany"), KL_("Sviter_2_tors"); zn = max(P[sh][:, 2].min(), 28); nt, r = nogi_truby(sh, 98, zn); t = tors_truba(kh & ~a_, 140, P[kh][:, 2].min() + .6, 16, 26)
         tr = [(*x, bryuki_svoboda(82, zn)) for x in nt] + [(*t, lambda q, z: SVI * sstep(128, 98, z))] + [(*x, lambda q, z: RUK * sstep(.2, .5, q) * sstep(1, .8, q)) for x in rukava({s: KL_("Sviter_2_rukav_" + s.upper()) for s in "lr"})]
     my = []
     # Капюшон администратора тонкий, из двух слоёв: ткань мнёт подкладку, поэтому он твёрдый и идёт за спиной
-    if n == "Dizelist": my = [(KL_("Vetosh"), 90, lambda x, y, z: 4 * sstep(94, 76, z))]
+    if n == "Dizelist": my = [(KL_("Vetosh"), 90, lambda x, y, z: 2.5 * sstep(94, 76, z))]
     pokr = np.any([x[2] for x in tr] + [x[0] for x in my], 0); tv = reshta(pokr, usi)
     print("TVERDI", [NM[KL[np.nonzero(m)[0][0]]] for m, _ in tv]); rech("SK_%s_tkan" % n, tr, tv, usi, n, my)
     tilo(n, r, korpus(t[0]) if n != "Vrach_1" else [("pelvis", 94, 5, 9.5, 0), ("spine_01", 104, 4.5, 9, 0), ("spine_02", 116, 5, 9.5, 0), ("spine_03", 129, 5.5, 9.5, 0)], n == "Vrach_1")
