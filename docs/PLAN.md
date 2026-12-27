@@ -366,6 +366,9 @@
 - `Setki`: тело и одежда отдельными вещами на одном скелете `SK_Geroy_Skeleton`. Имена костей как у манекена Unreal
 - `Dvizheniya`: `A_Stoit`, `A_Idet`, `A_Bezhit`, позы прыжка `A_Prised_…`, `A_Vzlet_…`, `A_Padenie_…` и `BS_Dvizhenie`, который смешивает их по скорости и фазе прыжка. Шаги сделаны под `Khodba_m_s` и `Beg_m_s`: если поменять эти числа, ноги будут скользить
 - `BP_Personazh`: переменные `Shapka_nadeta`, `Kapyushon_nadet` и `Kurtka_rasstegnuta` вместе с функцией `OdetGeroya` меняют одежду
+- Клавиша R (на геймпаде верхняя кнопка) расстёгивает и застёгивает куртку: нажатие меняет `Kurtka_rasstegnuta`, руки и молнию ведёт функция `MolniyaGeroya`. Пока руки заняты, герой не бежит, в прыжке клавиша не действует. Время молнии: `Kurtka_molniya_s` в `dannye/personazh.csv`
+- Движения тела и рук смешивает `ABP_Geroy` в папке `Dvizheniya`. Новый жест руками добавляйте в него
+- Для тепла (Г-4): `Molniya` у `BP_Personazh` говорит, насколько открыта куртка, 0 застёгнута, 1 расстёгнута. Сейчас на тепло не влияет
 - Разгон, торможение, разворот, прыжок и наклон тела лежат в `dannye/personazh.csv`, считает их функция `FizikaGeroya` в `BP_Personazh`. Землю под ногами проверяет стандартное движение Unreal
 - Для Г-4: `Ves_mnozhitel` (вес вещей), `Sily_mnozhitel` (усталость) и `Pol_mnozhitel` (скользкий пол) у `BP_Personazh` сейчас равны 1. Меняйте их из своих Blueprint
 - Модель, описание и картинки: `blender/personazh/geroy`
