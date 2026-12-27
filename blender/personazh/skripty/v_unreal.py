@@ -16,8 +16,12 @@ NASTR = {
     "Vrach_2": dict(telo=16000, odezhda=40000, volosy=24000, pryadi={}),
     "Administrator": dict(telo=16000, odezhda=36000, melkie=2200, volosy=0, pryadi={"Telo_volosy": (10500, 2.3, .55), "Telo_brovi": (420, 1.8), "Telo_resnitsy": (160, 1.5), "Telo_shchetina": (1500, 1.3, .7)}),
     "Mekhanik": dict(telo=17000, odezhda=40000, melkie=1500, volosy=0, pryadi={"Telo_volosy": (8500, 2.5, .65), "Telo_usy": (2600, 2.2, .65), "Telo_brovi": (420, 1.8), "Telo_resnitsy": (160, 1.5), "Telo_shchetina": (2200, 1.3, .7)}),
+    # на палубе холодно: первый и вторая в куртках. В pryadi четвёртое число: сколько граней у пряди в исходнике, пятое: сколько сечений у ленты
+    "Uchenyy_1": dict(poly=True, dlina=80, cvet_pryadey=True, telo=16000, odezhda=46000, melkie=1200, volosy=5000, lishnee=("Rukavitsy", "Shapka"), pryadi={"Uchenyy_1_volosy": (99999, 1.5, 1, 4, 5), "Uchenyy_1_Kurtka_2_kap_snyat_mekh": (3600, 2.0)}),
+    "Uchenyy_2": dict(poly=True, dlina=80, cvet_pryadey=True, telo=16000, odezhda=44000, volosy=5000, lishnee=("Rukavitsy", "Shapka"), pryadi={"Uchenyy_2_volosy": (99999, 1.6, 1, 4, 6)}),
+    "Uchenyy_3": dict(poly=True, dlina=80, cvet_pryadey=True, telo=21000, lysina=.16, gladko="Sviter", odezhda=44000, volosy=5000, pryadi={"Uchenyy_3_volosy": (99999, 1.6, 1, 4, 4)}),
 }[IMYA]
-LISHNEE = ("Kurtka", "Rukavitsy", "Shapka")
+LISHNEE = NASTR.get("lishnee", ("Kurtka", "Rukavitsy", "Shapka"))
 R = np.random.default_rng(4)
 sc = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
@@ -171,7 +175,7 @@ def cvet_mat(m):
     return np.array(v.default_value[:3])
 
 
-def lenty(o, skolko, shir, svet=1):
+def lenty(o, skolko, shir, svet=1, st=3, sech=3):
     """Подробные трёхгранные волоски превращаются в плоские ленты: три сечения, цвет в вершинах."""
     me = o.data
     P, W = massiv(me), vesa(o)
@@ -199,13 +203,13 @@ def lenty(o, skolko, shir, svet=1):
     vsego = len(u)
     V, F, C, WW, NN, b = [], [], [], [], [], 0
     for c in np.unique(cnt):
-        if c % 3 or c > 40:
+        if c % st or c > NASTR.get("dlina", 40):
             print("PROPUSK", o.name, c, (cnt == c).sum())
             continue
         iv = np.nonzero(cnt[inv] == c)[0]
-        iv = iv[np.argsort(L[iv], kind="stable")].reshape(-1, c // 3, 3)
+        iv = iv[np.argsort(L[iv], kind="stable")].reshape(-1, c // st, st)
         iv = iv[R.uniform(size=len(iv)) < skolko / vsego]
-        kol = np.unique(np.linspace(0, c // 3 - 1, 3).round().astype(int))
+        kol = np.unique(np.linspace(0, c // st - 1, sech).round().astype(int))
         ctr = P[iv].mean(2)[:, kol]
         r = np.linalg.norm(P[iv[:, kol]] - ctr[:, :, None], axis=3).mean(2) * shir
         T = np.gradient(ctr, axis=1)
@@ -224,6 +228,10 @@ def lenty(o, skolko, shir, svet=1):
         V.append(np.stack([ctr + w * r[..., None], ctr - w * r[..., None]], 2).reshape(-1, 3))
         NN.append(np.repeat(n[:, :, None], 2, 2).reshape(-1, 3))
         base = np.array([cvet_mat(x) for x in me.materials])[vm[iv[:, 0, 0]]]
+        if NASTR.get("cvet_pryadey") and me.color_attributes and me.color_attributes[0].domain == "POINT":      # у волос свой цвет в вершинах
+            a = np.empty(len(P) * 4, np.float32)
+            me.color_attributes[0].data.foreach_get("color", a)
+            base = a.reshape(-1, 4)[iv][..., :3].mean((1, 2))
         yark = svet * R.uniform(.75, 1.3, (len(iv), 1, 1, 1)) * np.linspace(.72, 1.1, k)[None, :, None, None]
         C.append(np.broadcast_to(base[:, None, None] * yark, (len(iv), k, 2, 3)).reshape(-1, 3))
         WW.append(np.repeat(W[iv[:, kol, 0]][:, :, None], 2, 2).reshape(-1, len(BN)))
@@ -249,21 +257,56 @@ def uprostit(o, dolya, litso=False):
     n.select_set(True)
     bpy.context.view_layer.objects.active = n
     n.modifiers.new("w", "WELD").merge_threshold = .00005
+    if NASTR.get("gladko", "-") in o.name:            # крупная вязка при упрощении даёт ямы: сглаживаем, узор остаётся в карте нормалей
+        g = n.modifiers.new("g", "SMOOTH")
+        g.factor, g.iterations = .5, 30
+        P, kr = massiv(n.data), np.zeros(len(n.data.edges), int)
+        ek = {e.key: e.index for e in n.data.edges}
+        for p in n.data.polygons:
+            for k in p.edge_keys:
+                kr[ek[k]] += 1
+        ves = np.clip((1.33 - P[:, 2]) / .05, 0, 1)      # ворот и края не трогаем, иначе появятся щели
+        for e in n.data.edges:
+            if kr[e.index] < 2:
+                ves[list(e.vertices)] = 0
+        q = n.vertex_groups.new(name="_gladko")
+        for lv in np.unique(np.round(ves, 1)):
+            if lv > 0:
+                q.add(np.nonzero(np.round(ves, 1) == lv)[0].tolist(), float(lv), "REPLACE")
+        g.vertex_group = "_gladko"
     d = n.modifiers.new("d", "DECIMATE")
     d.ratio, d.use_collapse_triangulate = min(1, dolya), True
     if litso:            # лицу больше сетки, затылку и шее меньше
         P = massiv(n.data)
         g = n.vertex_groups.new(name="_lico")
         z = P[:, 2].max()
-        f = (P[:, 1] < -.045) & (P[:, 2] > z - .30)
+        f = (P[:, 1] < -.045) & (P[:, 2] > z - .30) | (P[:, 2] > z - NASTR.get("lysina", 0))      # лысую макушку не гранить
         g.add(np.nonzero(~f)[0].tolist(), 1.0, "REPLACE")
         g.add(np.nonzero(f)[0].tolist(), .25, "REPLACE")
         d.vertex_group, d.vertex_group_factor = "_lico", 1.0
-    for m in ("w", "d"):
+    for m in [m.name for m in n.modifiers if m.name in ("w", "g", "d")]:
         bpy.ops.object.modifier_apply(modifier=m)
+    if "_gladko" in n.vertex_groups:
+        n.vertex_groups.remove(n.vertex_groups["_gladko"])
     if litso:
         n.vertex_groups.remove(n.vertex_groups["_lico"])
     return n
+
+
+def poly_za_bedrami(o):
+    """Кости pola_ двигает только герой. У экипажа низ длинной куртки ведут бёдра, иначе при ходьбе нога проходит сквозь ткань."""
+    W, P = vesa(o), massiv(o.data)
+    st = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    pl = [j for j, n in enumerate(BN) if n.startswith("pola_")]
+    W[:, BN.index("pelvis")] += W[:, pl].sum(1)
+    W[:, pl] = 0
+    k = .92 * st(-P[:, 2], -.95, -.72)
+    l = st(P[:, 0] * np.sign(arm.data.bones["thigh_l"].head_local.x), -.07, .07)
+    W *= 1 - k[:, None]
+    W[:, BN.index("thigh_l")] += k * l
+    W[:, BN.index("thigh_r")] += k * (1 - l)
+    zadat_vesa(o, W)
+    print("POLY", o.name, int((k > 0).sum()), "iz", len(k))
 
 
 def utopit(niz, verkh, glub=.007):
@@ -499,6 +542,10 @@ for o in volosy:
     if not o.data.uv_layers:
         o.data.uv_layers.new(name="UVMap")
 vse = [n for _, n in pt + po] + volosy
+if NASTR.get("poly"):
+    for _, n in po:
+        if "Kurtka" in n.name and "telo" in n.name or any(x in n.name for x in ("khalat", "pugovitsy")):
+            poly_za_bedrami(n)
 # скелет в сантиметрах: те же 22 кости и корень
 ad = bpy.data.armatures.new("Armature")
 SK = bpy.data.objects.new("Armature", ad)
