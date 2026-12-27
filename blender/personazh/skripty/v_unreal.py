@@ -88,6 +88,23 @@ def podrobnyy(o):
     return n
 
 
+def glaza_naruzhu(o):
+    """Игра не рисует грани, повёрнутые от камеры. Разворачиваем их наружу, а невидимую заднюю половину глаза убираем."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    sx = {s: [f for f in bm.faces if (f.calc_center_median().x > 0) == s] for s in (True, False)}
+    nazad = []
+    for fs in sx.values():
+        c = sum((f.calc_center_median() for f in fs), Vector()) / len(fs)
+        kr = [f for f in fs if f.normal.dot(f.calc_center_median() - c) < 0]
+        print("GLAZ", o.name, "vyvernuto", len(kr), "iz", len(fs))
+        bmesh.ops.reverse_faces(bm, faces=kr)
+        nazad += [f for f in fs if f.calc_center_median().y > c.y + .002]
+    bmesh.ops.delete(bm, geom=nazad, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def cvet_mat(m):
     b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if not b:
@@ -293,9 +310,9 @@ def razlozhit(objs, tex):
     """Каждая вещь получает свой прямоугольник текстуры: издалека цвета соседних вещей не смешиваются."""
     gr = {}
     for o in objs:
-        k = next((x for x in ("Kombinezon", "khalat", "Sviter", "Shtany", "Botinki", "golova", "kist", "sumka") if x in o.name), "raznoe")
+        k = next((x for x in ("Kombinezon", "khalat", "Sviter", "Shtany", "Botinki", "golova", "kist", "glaz", "sumka") if x in o.name), "raznoe")
         gr.setdefault("Sviter" if "Telo_tors" in o.name else k, []).append(o)
-    pl = sorted(((sum(f.area for o in g for f in o.data.polygons) ** .8, k) for k, g in gr.items()), reverse=True)
+    pl = sorted((((12 if k == "glaz" else 1) * sum(f.area for o in g for f in o.data.polygons) ** .8, k) for k, g in gr.items()), reverse=True)
 
     def delit(q, x, y, w, h):
         if len(q) == 1:
@@ -392,6 +409,8 @@ for o in src:
     elif "volosy" in o.name or "brovi" in o.name:
         volosy.append((h, "gotovye"))
     elif any(x in o.name.lower() for x in ("golova", "kist", "glaz")):
+        if "glaz" in o.name.lower():
+            glaza_naruzhu(h)
         telo.append(h)
     else:
         odezhda.append(h)
@@ -403,7 +422,7 @@ for i, x in enumerate(volosy):
         c[0].name = "Cvet"
 print("VOLOSY", [(o.name, treug(o)) for o in volosy], round(time.time() - t0, 1), flush=True)
 gt, go = [h for h in telo if "glaz" in h.name.lower()], sum(treug(h) for h in telo if "glaz" not in h.name.lower())
-pt = [(h, uprostit(h, .5 if h in gt else NASTR["telo"] / go, "golova" in h.name)) for h in telo]
+pt = [(h, uprostit(h, 1 if h in gt else NASTR["telo"] / go, "golova" in h.name)) for h in telo]
 gs = sum(treug(h) for h in odezhda)
 po = [(h, uprostit(h, max(NASTR["odezhda"] / gs, min(1, 700 / treug(h))))) for h in odezhda]
 khalat = next((n for h, n in po if "khalat" in h.name), None)
