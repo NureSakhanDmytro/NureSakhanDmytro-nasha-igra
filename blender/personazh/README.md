@@ -6,7 +6,7 @@
 - [administrator](administrator/README.md): системный администратор, стоит в каюте 1
 - [povar](povar/README.md): повар
 - [dizelist](dizelist/README.md): дизелист
-- [mekhanik](mekhanik/README.md): механик, в игре его пока нет
+- [mekhanik](mekhanik/README.md): механик, стоит в машинном отделении
 - [vrach_1](vrach_1/README.md): первый врач, лікарка
 - [vrach_2](vrach_2/README.md): второй врач, лікар
 - [skripty](skripty/README.md): общие скрипты и порядок, как делать новых людей и переносить их в Unreal

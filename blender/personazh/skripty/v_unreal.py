@@ -15,6 +15,7 @@ NASTR = {
     "Vrach_1": dict(telo=16000, odezhda=42000, volosy=24000, pryadi={}),
     "Vrach_2": dict(telo=16000, odezhda=40000, volosy=24000, pryadi={}),
     "Administrator": dict(telo=16000, odezhda=36000, melkie=2200, volosy=0, pryadi={"Telo_volosy": (10500, 2.3, .55), "Telo_brovi": (420, 1.8), "Telo_resnitsy": (160, 1.5), "Telo_shchetina": (1500, 1.3, .7)}),
+    "Mekhanik": dict(telo=17000, odezhda=40000, melkie=1500, volosy=0, pryadi={"Telo_volosy": (8500, 2.5, .65), "Telo_usy": (2600, 2.2, .65), "Telo_brovi": (420, 1.8), "Telo_resnitsy": (160, 1.5), "Telo_shchetina": (2200, 1.3, .7)}),
 }[IMYA]
 LISHNEE = ("Kurtka", "Rukavitsy", "Shapka")
 R = np.random.default_rng(4)
