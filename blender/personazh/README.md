@@ -3,6 +3,7 @@
 У каждого человека своя папка: файл Блендера, описание и картинки.
 
 - [geroy](geroy/README.md): главный герой
+- [administrator](administrator/README.md): системный администратор, в игре его пока нет
 - [povar](povar/README.md): повар
 - [dizelist](dizelist/README.md): дизелист
 - [mekhanik](mekhanik/README.md): механик, в игре его пока нет
