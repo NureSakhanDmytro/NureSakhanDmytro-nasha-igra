@@ -8,11 +8,13 @@ from mathutils.bvhtree import BVHTree
 IMYA, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
 os.makedirs(OUT, exist_ok=True)
 # tel, odezhda: сколько треугольников у головы с кистями и у одежды; volosy: у волос из готовых сеток
-# pryadi: сколько волосков оставить у подробных волос и во сколько раз сделать их шире
+# melkie: не меньше скольких треугольников оставить мелкой вещи, если 700 мало
+# pryadi: сколько волосков оставить у подробных волос и во сколько раз сделать их шире, третье число темнит цвет
 NASTR = {
     "Dizelist": dict(telo=16000, odezhda=42000, volosy=0, pryadi={"Telo_volosy": (6500, 3.0), "Boroda": (7000, 3.0), "Telo_brovi": (420, 1.8)}),
     "Vrach_1": dict(telo=16000, odezhda=42000, volosy=24000, pryadi={}),
     "Vrach_2": dict(telo=16000, odezhda=40000, volosy=24000, pryadi={}),
+    "Administrator": dict(telo=16000, odezhda=36000, melkie=2200, volosy=0, pryadi={"Telo_volosy": (10500, 2.3, .55), "Telo_brovi": (420, 1.8), "Telo_resnitsy": (160, 1.5), "Telo_shchetina": (1500, 1.3, .7)}),
 }[IMYA]
 LISHNEE = ("Kurtka", "Rukavitsy", "Shapka")
 R = np.random.default_rng(4)
@@ -168,7 +170,7 @@ def cvet_mat(m):
     return np.array(v.default_value[:3])
 
 
-def lenty(o, skolko, shir):
+def lenty(o, skolko, shir, svet=1):
     """Подробные трёхгранные волоски превращаются в плоские ленты: три сечения, цвет в вершинах."""
     me = o.data
     P, W = massiv(me), vesa(o)
@@ -221,7 +223,7 @@ def lenty(o, skolko, shir):
         V.append(np.stack([ctr + w * r[..., None], ctr - w * r[..., None]], 2).reshape(-1, 3))
         NN.append(np.repeat(n[:, :, None], 2, 2).reshape(-1, 3))
         base = np.array([cvet_mat(x) for x in me.materials])[vm[iv[:, 0, 0]]]
-        yark = R.uniform(.75, 1.3, (len(iv), 1, 1, 1)) * np.linspace(.72, 1.1, k)[None, :, None, None]
+        yark = svet * R.uniform(.75, 1.3, (len(iv), 1, 1, 1)) * np.linspace(.72, 1.1, k)[None, :, None, None]
         C.append(np.broadcast_to(base[:, None, None] * yark, (len(iv), k, 2, 3)).reshape(-1, 3))
         WW.append(np.repeat(W[iv[:, kol, 0]][:, :, None], 2, 2).reshape(-1, len(BN)))
         b += len(iv) * k * 2
@@ -360,7 +362,7 @@ def razlozhit(objs, tex):
     """Каждая вещь получает свой прямоугольник текстуры: издалека цвета соседних вещей не смешиваются."""
     gr = {}
     for o in objs:
-        k = next((x for x in ("Kombinezon", "khalat", "Sviter", "Shtany", "Botinki", "golova", "kist", "glaz", "sumka") if x in o.name), "raznoe")
+        k = next((x for x in ("Kombinezon", "Khudi", "khalat", "Sviter", "Shtany", "Botinki", "golova", "kist", "glaz", "sumka") if x in o.name), "raznoe")
         gr.setdefault("Sviter" if "Telo_tors" in o.name else k, []).append(o)
     pl = sorted((((12 if k == "glaz" else 1) * sum(f.area for o in g for f in o.data.polygons) ** .8, k) for k, g in gr.items()), reverse=True)
 
@@ -475,7 +477,7 @@ print("VOLOSY", [(o.name, treug(o)) for o in volosy], round(time.time() - t0, 1)
 gt, go = [h for h in telo if "glaz" in h.name.lower()], sum(treug(h) for h in telo if "glaz" not in h.name.lower())
 pt = [(h, uprostit(h, 1 if h in gt else NASTR["telo"] / go, "golova" in h.name)) for h in telo]
 gs = sum(treug(h) for h in odezhda)
-po = [(h, uprostit(h, max(NASTR["odezhda"] / gs, min(1, 700 / treug(h))))) for h in odezhda]
+po = [(h, uprostit(h, max(NASTR["odezhda"] / gs, min(1, NASTR.get("melkie", 700) / treug(h))))) for h in odezhda]
 khalat = next((n for h, n in po if "khalat" in h.name), None)
 if khalat:
     for h, n in po:
