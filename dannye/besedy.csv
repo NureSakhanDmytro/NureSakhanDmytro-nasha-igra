@@ -1,0 +1,13 @@
+Name,Nad_kem,Imya,Tekst,Golos,Dalshe,Otvet_1,Dalshe_1,Otvet_2,Dalshe_2,Otvet_3,Dalshe_3
+Vrachi_1,Vrach_1,Врач,"Бинты я пересчитала. Жгутов четыре, а было шесть.",1.15,Vrachi_1_b,,None,,None,,None
+Vrachi_1_b,Vrach_2,Второй врач,Два в сумке на палубе. Вдруг кто поскользнётся.,0.96,Vrachi_1_c,,None,,None,,None
+Vrachi_1_c,Vrach_1,Врач,"Тогда запиши, а то я третий раз считаю.",1.15,Vrachi_1_d,,None,,None,,None
+Vrachi_1_d,Vrach_2,Второй врач,Уже пишу.,0.96,None,,None,,None,,None
+Vrachi_2,Vrach_2,Второй врач,Половина экипажа без шапок ходит. Вернутся с обморожением.,0.96,Vrachi_2_b,,None,,None,,None
+Vrachi_2_b,Vrach_1,Врач,Я им говорила. Кивают и идут дальше.,1.15,Vrachi_2_c,,None,,None,,None
+Vrachi_2_c,Vrach_2,Второй врач,"Значит, готовь мазь.",0.96,Vrachi_2_d,,None,,None,,None
+Vrachi_2_d,Vrach_1,Врач,Мазь готова. И чай с малиной тоже.,1.15,None,,None,,None,,None
+Vrachi_3,Vrach_1,Врач,"Год на льду. Ты своим сказал, когда вернёшься?",1.15,Vrachi_3_b,,None,,None,,None
+Vrachi_3_b,Vrach_2,Второй врач,"Сказал, что к следующему лету.",0.96,Vrachi_3_c,,None,,None,,None
+Vrachi_3_c,Vrach_1,Врач,И я так сказала.,1.15,Vrachi_3_d,,None,,None,,None
+Vrachi_3_d,Vrach_2,Второй врач,"Значит, так и будет.",0.96,None,,None,,None,,None
