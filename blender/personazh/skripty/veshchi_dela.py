@@ -1,4 +1,4 @@
-# Вещи, которые экипаж держит в руках за делом: лопатка, нож, ключ, молоток, планшетка. Размеры в сантиметрах.
+# Вещи, которые экипаж держит в руках за делом: лопатка, нож, ключ, молоток, ветромер, планшетка. Размеры в сантиметрах.
 # blender -b --factory-startup -P skripty/veshchi_dela.py -- ПАПКА
 # Начало координат в кулаке, вещь торчит вдоль +X, верх +Z. Имя материала здесь = MI_Korabl_<имя> в Unreal.
 import bpy, bmesh, sys, os, math
@@ -20,6 +20,9 @@ VESHCHI = {
     "SM_Nozh": [brusok(-6, 6, -1.0, 1.0, -1.5, 1.5, "Chernyy", 0, .5), brusok(6, 27, -.2, .2, -3.2, 1.4, "Nerzhaveyka")],
     "SM_Klyuch": [brusok(-7, 24, -.7, .7, -1.5, 1.5, "Nerzhaveyka", 0, .5), brusok(23, 27, -1, 1, -4, 4, "Nerzhaveyka", 0, .5), brusok(26, 31, -1, 1, 1.8, 4, "Nerzhaveyka", 0, .4), brusok(26, 31, -1, 1, -4, -1.8, "Nerzhaveyka", 0, .4)],
     "SM_Molotok": [cil((-7, 0, 0), (24, 0, 0), 1.3, "Derevo"), cil((24, 0, -7), (24, 0, 6), 2.3, "Bort_temnyy")],
+    "SM_Vetromer": [cil((-7, 0, 0), (8, 0, 0), 1.4, "Chernyy"), brusok(8, 17, -3, 3, -1.2, 1.2, "Belyy", 0, .5), cil((17, 0, 0), (24, 0, 0), .6, "Nerzhaveyka"),
+                    cil((24, -8, 0), (24, 8, 0), .4, "Nerzhaveyka"), cil((24, 0, -8), (24, 0, 8), .4, "Nerzhaveyka")]
+                   + [cil((22.2, y, z), (25.8, y, z), 2.4, "Chernyy") for y, z in ((-8, 0), (8, 0), (0, -8), (0, 8))],
     "SM_Planshet": [brusok(-15, 15, -11, 11, -.4, .4, "Derevo", 0, .3), brusok(-13.5, 11.5, -9.5, 9.5, .4, .7, "Belyy"), brusok(11, 14.5, -4, 4, .4, 1.6, "Nerzhaveyka", 0, .3)],
 }
 for imya, chasti in VESHCHI.items():

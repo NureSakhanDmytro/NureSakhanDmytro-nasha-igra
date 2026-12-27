@@ -294,6 +294,13 @@ def mikroskop(p):     # смотрит в микроскоп и крутит в�
             "_l": (tochka(.40, -.16, .95), napr(.9, .3, -.3), napr(.2, .9, .3))}
 
 
+def izmeryaet(p):     # поднимает ветромер, ждёт и сверяется с планшеткой в левой руке
+    k = sm(.02, .14, p) * sm(.76, .62, p)
+    q = .008 * sn(p * 3)
+    return {"_r": (tochka(.30 + .08 * k, .14 + .04 * k + q, 1.22 + .46 * k), napr(.6, -.5, .6), napr(-.5, .3, .8), (.5, .7, -.9)),
+            "_l": (tochka(.27, -.13, 1.10), napr(.55, .80, .12), napr(.45, -.35, .8), (.35, .5, -1))}
+
+
 STOYA = dict(T=4.0, nogi=(.03, -.03), shire=.015)
 DELA = {
     "Idet": dict(T=1.0, v=1.1, opora=.62, vpered=.04, pyatka=.18, podyom=.50, udar=17, tolchok=42, mah=.55, vysota=.045, uzhe=.25, taz_povorot=6, taz_kren=2.6, podskok=.014, kachka=.020, prisest=.034, naklon=2, grud_mah=5,
@@ -314,6 +321,7 @@ DELA = {
     "Govorit": dict(STOYA, T=6, ruki=govorit, naklon=1.5, golova_vniz=lambda p: 2 + 3.5 * sn(p * 3), vzglyad=lambda p: 4 * sn(p * 2), grud=lambda p: 4 * sn(p), golova_nabok=lambda p: 3 * sn(p + .2)),
     "Slushaet": dict(STOYA, T=6, ruki=slushaet, golova_vniz=lambda p: 2 + 6 * max(0, sn(p * 5)) * sm(.38, .42, p) * sm(.82, .78, p), golova_nabok=3, bedro=1.5),
     "Smotrit": dict(STOYA, T=10, ruki=smotrit, naklon=-1, golova_vniz=lambda p: 1 + 2 * sn(p * 2), vzglyad=lambda p: 27 * sn(p) * (.75 + .25 * sn(p * 2)), grud=lambda p: 5 * sn(p - .04)),
+    "Izmeryaet": dict(STOYA, T=8, ruki=izmeryaet, naklon=0, golova_vniz=lambda p: 20 - 30 * sm(.04, .16, p) * sm(.74, .62, p), vzglyad=lambda p: -8 * sm(.04, .16, p) * sm(.74, .62, p)),
     "Mikroskop": dict(STOYA, T=6, ruki=mikroskop, naklon=22, golova_vniz=26, nogi=(.05, -.05)),
 }
 NE = {}
