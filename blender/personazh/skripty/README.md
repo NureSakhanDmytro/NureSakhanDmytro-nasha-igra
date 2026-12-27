@@ -47,7 +47,7 @@
 
 `blender -b --factory-startup dizelist/dizelist.blend -P skripty/v_unreal.py -- Dizelist dizelist/fbx`
 
-Для врачей: `vrach_1/likarka.blend` и `Vrach_1`, `vrach_2/likar.blend` и `Vrach_2`. Для администратора: `administrator/administrator.blend` и `Administrator`, для механика: `mekhanik/mekhanik.blend` и `Mekhanik`. Для нового человека добавьте строку в `NASTR` в начале скрипта.
+Для врачей: `vrach_1/likarka.blend` и `Vrach_1`, `vrach_2/likar.blend` и `Vrach_2`. Для администратора: `administrator/administrator.blend` и `Administrator`, для механика: `mekhanik/mekhanik.blend` и `Mekhanik`. Для учёных: `uchenyy_1/uchenyy_1.blend` и `Uchenyy_1`, так же второй и третий. Для нового человека добавьте строку в `NASTR` в начале скрипта.
 
 - В папке `fbx` появятся модель, стойка и шесть текстур. В репозиторий она не попадает
 - Модель и стойку импортировать на `SK_Geroy_Skeleton`. Стойка у каждого своя, потому что рост и длина рук у людей разные
