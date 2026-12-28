@@ -34,7 +34,9 @@ Dizelist_smekh,Dizelist,Дизелист,"Ха-ха-ха! Ладно, механ
 Dizelist_mir,Dizelist,Дизелист,Запчасти для корабля? Ха-ха-ха! Вот мы два дурака!,0.92,Mekhanik_smekh,,None,,None,,None
 Mekhanik_smekh,Mekhanik,Механик,"Ха-ха-ха! Мир, дизелист!",1.0,None,,None,,None,,None
 Mekhanik_posle,Mekhanik,Механик,"Мы с дизелистом теперь смеёмся над этим ящиком. Спасибо, что рассудил.",1.0,None,,None,,None,,None
-Bez_kurtki,Geroy,{Imya},Слишком холодно выходить неодетым,1.0,None,,None,,None,,None
+Bez_kurtki,Geroy,{Imya},"Слишком холодно выходить неодетым. Кажется, курточка висела у меня рядом с кроватью.",1.0,None,,None,,None,,None
+Bez_kurtki_sohnet,Geroy,{Imya},Слишком холодно выходить неодетым. Куртка сохнет на батарее в медпункте.,1.0,None,,None,,None,,None
+Bez_kurtki_snyata,Geroy,{Imya},Слишком холодно выходить неодетым. Надо надеть куртку.,1.0,None,,None,,None,,None
 Kapitan,Kapitan,Капитан,"Добро пожаловать, {Imya}! Рад видеть тебя на своём корабле.",0.9,Kapitan_2,,None,,None,,None
 Kapitan_2,Kapitan,Капитан,"Правил у меня три. Первое: за борт не выпадать. Не достанем.",0.9,Kapitan_3,,None,,None,,None
 Kapitan_3,Kapitan,Капитан,"Второе: в мокрой одежде не ходить. Больной экипаж не к добру.",0.9,Kapitan_4,,None,,None,,None
