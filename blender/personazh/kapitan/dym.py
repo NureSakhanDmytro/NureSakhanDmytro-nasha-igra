@@ -3,7 +3,7 @@
 # Ноль сетки в чаше трубки, дым идёт вверх по Z. Цвет вершин: R плотность, G высота от 0 до 1 (чем выше, тем сильнее качает).
 import bpy, math, os, sys
 import numpy as np
-OUT = sys.argv[-1]
+OUT = os.path.abspath(sys.argv[-1])      # иначе Блендер сохраняет картинку в корень диска
 os.makedirs(OUT, exist_ok=True)
 R = np.random.default_rng(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)

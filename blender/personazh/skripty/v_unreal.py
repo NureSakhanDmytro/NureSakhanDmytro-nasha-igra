@@ -6,6 +6,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 IMYA, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
+OUT = os.path.abspath(OUT)      # иначе Блендер сохраняет текстуры в корень диска
 os.makedirs(OUT, exist_ok=True)
 # tel, odezhda: сколько треугольников у головы с кистями и у одежды; volosy: у волос из готовых сеток
 # melkie: не меньше скольких треугольников оставить мелкой вещи, если 700 мало
