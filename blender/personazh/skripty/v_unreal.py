@@ -20,6 +20,8 @@ NASTR = {
     "Uchenyy_1": dict(poly=True, dlina=80, cvet_pryadey=True, telo=16000, odezhda=46000, melkie=1200, volosy=5000, lishnee=("Rukavitsy", "Shapka"), pryadi={"Uchenyy_1_volosy": (99999, 1.5, 1, 4, 5), "Uchenyy_1_Kurtka_2_kap_snyat_mekh": (3600, 2.0)}),
     "Uchenyy_2": dict(poly=True, dlina=80, cvet_pryadey=True, telo=16000, odezhda=44000, volosy=5000, lishnee=("Rukavitsy", "Shapka"), pryadi={"Uchenyy_2_volosy": (99999, 1.6, 1, 4, 6)}),
     "Uchenyy_3": dict(poly=True, dlina=80, cvet_pryadey=True, telo=21000, lysina=.16, gladko="Sviter", odezhda=44000, volosy=5000, pryadi={"Uchenyy_3_volosy": (99999, 1.6, 1, 4, 4)}),
+    # борода длинная, поэтому лент в ней больше; дым идёт отдельной вещью из kapitan/dym.py
+    "Kapitan": dict(poly=True, dlina=40, cvet_pryadey=True, telo=20000, odezhda=46000, melkie=2600, volosy=5000, lishnee=("Rukavitsy", "Shapka", "dym"), pryadi={"Kapitan_volosy_boroda": (3600, 2.0, 1, 4, 5), "Kapitan_volosy": (99999, 1.6, 1, 4, 4)}),
 }[IMYA]
 LISHNEE = NASTR.get("lishnee", ("Kurtka", "Rukavitsy", "Shapka"))
 R = np.random.default_rng(4)
@@ -33,11 +35,14 @@ if "Иней" in bpy.data.node_groups:                     # в каюте сн�
     bpy.data.node_groups["Иней"].nodes["Сила"].outputs[0].default_value = 0
 sc.render.engine = "CYCLES"
 pr = bpy.context.preferences.addons["cycles"].preferences
-pr.compute_device_type = "OPTIX"
+try:
+    pr.compute_device_type = "OPTIX"
+except TypeError:               # видеокарты NVIDIA нет, печём на процессоре
+    pass
 pr.get_devices()
 for d in pr.devices:
     d.use = d.type == "OPTIX"
-sc.cycles.device, sc.cycles.samples = "GPU", 8
+sc.cycles.device, sc.cycles.samples = "GPU" if any(d.use for d in pr.devices) else "CPU", 8
 bk = sc.render.bake
 bk.use_selected_to_active, bk.margin, bk.normal_g = True, 0, "NEG_Y"
 bk.cage_extrusion, bk.max_ray_distance = .004, .012
@@ -406,9 +411,9 @@ def razlozhit(objs, tex):
     """Каждая вещь получает свой прямоугольник текстуры: издалека цвета соседних вещей не смешиваются."""
     gr = {}
     for o in objs:
-        k = next((x for x in ("Kombinezon", "Khudi", "khalat", "Sviter", "Shtany", "Botinki", "golova", "kist", "glaz", "sumka") if x in o.name), "raznoe")
+        k = next((x for x in ("Kombinezon", "Khudi", "khalat", "Sviter", "Shtany", "Botinki", "golova", "kist", "glaz", "sumka", "kompas", "furazhka", "trubka") if x in o.name), "raznoe")
         gr.setdefault("Sviter" if "Telo_tors" in o.name else k, []).append(o)
-    pl = sorted((((12 if k == "glaz" else 1) * sum(f.area for o in g for f in o.data.polygons) ** .8, k) for k, g in gr.items()), reverse=True)
+    pl = sorted((({"glaz": 12, "kompas": 8, "furazhka": 2, "trubka": 4}.get(k, 1) * sum(f.area for o in g for f in o.data.polygons) ** .8, k) for k, g in gr.items()), reverse=True)
 
     def delit(q, x, y, w, h):
         if len(q) == 1:
