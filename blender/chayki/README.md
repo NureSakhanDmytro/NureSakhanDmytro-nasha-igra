@@ -4,6 +4,7 @@
 
 - `chayka.py` строит модель, скелет и движения: `blender -b --factory-startup -P blender/chayki/chayka.py`. Файлы появятся в `blender/chayki/fbx`, в репозиторий они не попадают
 - `foto.py` рисует картинки для просмотра: та же команда и в конце `-- foto ПАПКА`
+- `krik.py` делает крики: `python blender/chayki/krik.py`. `Krik` серия, `Odin_1` и `Odin_2` в полёте, `Ispug` при взлёте от волны, `Laskovo` пока гладят
 - Движение героя `Gladit` лежит вместе с другими в `blender/personazh/skripty/dela.py`. Запуск из `blender/personazh`: `blender -b --factory-startup geroy/geroy.blend -P skripty/dela.py -- Geroy geroy/fbx Gladit`
 
 Около 13 тысяч треугольников, текстур нет: цвет лежит в вершинах, шероховатость в альфе. При импорте в Unreal выберите Vertex Color Import Option = Replace, а в материале подайте Vertex Color в Base Color, его альфу в Roughness.
@@ -12,7 +13,7 @@
 | --- | --- | --- |
 | `A_Chayka_Sidit` | 6, по кругу | Сидит и крутит головой |
 | `A_Chayka_Chistitsya` | 4 | Чистит перья |
-| `A_Chayka_Krichit` | 2 | Кричит, звука пока нет |
+| `A_Chayka_Krichit` | 2 | Кричит, клюв раскрывается вместе с `S_Chayka_Krik` |
 | `A_Chayka_Gladyat` | 4 | Жмурится под рукой, потом встряхивается. Начинается вместе с `A_Geroy_Gladit` |
 | `A_Chayka_Vzlet` | 1,2 | Приседает и взлетает. Первые 0,3 с стоит на месте, потом вверх и вперёд её ведёт Blueprint. Дальше `Mashet` |
 | `A_Chayka_Mashet` | 0,5, по кругу | Машет крыльями |
