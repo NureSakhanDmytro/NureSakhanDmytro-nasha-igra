@@ -301,6 +301,15 @@ def izmeryaet(p):     # поднимает ветромер, ждёт и све�
             "_l": (tochka(.27, -.13, 1.10), napr(.55, .80, .12), napr(.45, -.35, .8), (.35, .5, -1))}
 
 
+def gladit(p):        # гладит чайку на поручне: она сидит боком, голова слева. Правая ладонь три раза идёт от шеи к хвосту, левая лежит на поручне
+    k = sm(.02, .16, p) * sm(.86, .72, p)
+    u = ((p - .16) / .56 * 3) % 1 if .16 < p < .72 else 0
+    v = sm(0, .62, u) * sm(1, .66, u)
+    pod = .035 * math.sin(math.pi * sm(.62, 1, u))   # назад рука идёт чуть выше перьев
+    return {"_r": (tochka(.13 + .27 * k, .26 - (.235 - .125 * v) * k, .88 + (.475 - .055 * v + pod) * k), napr(.25 + .65 * k, -.45 * k, -.95 + .72 * k), napr(.8 - .75 * k, -.75 * k, .1 + .05 * k), (.8, .4, -.7)),
+            "_l": (tochka(.13 + .27 * k, -.28 - .06 * k, .88 + .19 * k), napr(.25 + .6 * k, .05, -.95 + .55 * k), napr(.8 - .5 * k, .8 * k, .1), (.45, .7, -1))}
+
+
 STOYA = dict(T=4.0, nogi=(.03, -.03), shire=.015)
 DELA = {
     "Idet": dict(T=1.0, v=1.1, opora=.62, vpered=.04, pyatka=.18, podyom=.50, udar=17, tolchok=42, mah=.55, vysota=.045, uzhe=.25, taz_povorot=6, taz_kren=2.6, podskok=.014, kachka=.020, prisest=.034, naklon=2, grud_mah=5,
@@ -322,6 +331,7 @@ DELA = {
     "Slushaet": dict(STOYA, T=6, ruki=slushaet, golova_vniz=lambda p: 2 + 6 * max(0, sn(p * 5)) * sm(.38, .42, p) * sm(.82, .78, p), golova_nabok=3, bedro=1.5),
     "Smotrit": dict(STOYA, T=10, ruki=smotrit, naklon=-1, golova_vniz=lambda p: 1 + 2 * sn(p * 2), vzglyad=lambda p: 27 * sn(p) * (.75 + .25 * sn(p * 2)), grud=lambda p: 5 * sn(p - .04)),
     "Izmeryaet": dict(STOYA, T=8, ruki=izmeryaet, naklon=0, golova_vniz=lambda p: 20 - 30 * sm(.04, .16, p) * sm(.74, .62, p), vzglyad=lambda p: -8 * sm(.04, .16, p) * sm(.74, .62, p)),
+    "Gladit": dict(STOYA, T=4, ruki=gladit, naklon=lambda p: 10 * sm(.0, .16, p) * sm(.9, .72, p), golova_vniz=lambda p: 16 * sm(.0, .14, p) * sm(.95, .75, p), vzglyad=lambda p: 8 * sm(.1, .25, p) * sm(.8, .65, p)),
     "Mikroskop": dict(STOYA, T=6, ruki=mikroskop, naklon=22, golova_vniz=26, nogi=(.05, -.05)),
 }
 NE = {}
