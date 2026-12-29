@@ -8,12 +8,12 @@ Povar_6,L_Korabl,Povar,-1281,440,-330,90,Rubit,8,12,None,None
 Dizelist_1,L_Korabl,Dizelist,-803,250,-670,180,Shchitok,12,12,None,None
 Dizelist_2,L_Korabl,Dizelist,-690,382,-670,90,Klyuch,10,15,None,None
 Dizelist_3,L_Korabl,Dizelist,-560,300,-670,60,Smotrit,8,10,None,None
-Dizelist_4,L_Korabl,Dizelist,-390,382,-670,90,Klyuch,10,15,None,None
+Dizelist_4,L_Korabl,Dizelist,-335,382,-670,90,Klyuch,10,15,None,None
 Dizelist_5,L_Korabl,Dizelist,-320,210,-670,-90,Dostayot,5,10,None,None
 Mekhanik_1,L_Korabl,Mekhanik,-1250,-88,-670,-90,Smotrit,8,10,None,None
 Mekhanik_2,L_Korabl,Mekhanik,-1030,-100,-670,0,Idti,0,0,None,None
 Mekhanik_3,L_Korabl,Mekhanik,-1028,-245,-670,180,Klyuch,10,15,None,None
-Mekhanik_4,L_Korabl,Mekhanik,-1000,-430,-670,-90,Molotok,12,16,None,None
+Mekhanik_4,L_Korabl,Mekhanik,-940,-430,-670,-90,Molotok,12,16,None,None
 Mekhanik_5,L_Korabl,Mekhanik,-1028,-245,-670,180,Klyuch,5,10,None,None
 Mekhanik_6,L_Korabl,Mekhanik,-1028,255,-670,180,Klyuch,10,15,None,None
 Mekhanik_7,L_Korabl,Mekhanik,-1030,90,-670,0,Idti,0,0,None,None
