@@ -310,6 +310,44 @@ def gladit(p):        # гладит чайку на поручне: она си
             "_l": (tochka(.13 + .27 * k, -.28 - .06 * k, .88 + .19 * k), napr(.25 + .6 * k, .05, -.95 + .55 * k), napr(.8 - .5 * k, .8 * k, .1), (.45, .7, -1))}
 
 
+def put(p, *K):
+    """Плавный путь руки через точки (фаза, точка, пальцы, большой палец). Две одинаковые точки подряд: рука ждёт."""
+    n = max(i for i in range(len(K)) if p >= K[i][0]) if p < 1 else len(K) - 2
+    n = min(n, len(K) - 2)
+    F, X = [k[0] for k in K], [np.concatenate([tochka(*k[1]), napr(*k[2]), napr(*k[3])]) for k in K]
+
+    def skor(i):                                     # скорость в точке, на концах и перед остановкой ноль
+        if i in (0, len(K) - 1) or np.allclose(X[i], X[i - 1]) or np.allclose(X[i], X[i + 1]):
+            return 0 * X[0]
+        return (X[i + 1] - X[i - 1]) / (F[i + 1] - F[i - 1])
+    h = F[n + 1] - F[n]
+    t = (p - F[n]) / h
+    x = (2 * t ** 3 - 3 * t * t + 1) * X[n] + (t ** 3 - 2 * t * t + t) * h * skor(n) + (3 * t * t - 2 * t ** 3) * X[n + 1] + (t ** 3 - t * t) * h * skor(n + 1)
+    return x[:3], x[3:6], x[6:], (.55, .6, -1)
+
+
+def beret(p):         # берёт вещь со стола правой рукой, смотрит на неё и кладёт в карман куртки
+    a, b = ((.13, .26, .88), (.25, -.05, -.95), (.8, 0, .1)), ((.13, -.27, .88), (.25, .05, -.95), (.8, 0, .1))
+    vzyal = ((.47, .07, .97), (.85, -.10, -.45), (.25, -.75, .5))
+    return {"_r": put(p, (0, *a), (.30, *vzyal), (.38, *vzyal), (.56, (.33, .05, 1.17), (.65, -.60, .15), (.35, .1, .9)), (.63, (.33, .05, 1.17), (.65, -.60, .15), (.35, .1, .9)),
+                      (.80, (.20, .25, 1.02), (.10, -.35, -.9), (.9, -.2, .1)), (.86, (.17, .24, .96), (.10, -.35, -.9), (.9, -.2, .1)), (1, *a)),
+            "_l": put(p, (0, *b), (.30, (.20, -.25, .93), (.55, .1, -.8), (.7, .3, .3)), (.60, (.20, -.24, .95), (.55, .15, -.8), (.7, .3, .3)), (1, *b))}
+
+
+k_chinit = lambda p: sn(p * 8 + .1) * (sm(.50, .46, p) + sm(.78, .82, p) * sm(1, .96, p))
+
+
+def chinit(p):        # чинит прибор: затягивает ключом, потом присматривается и левой рукой проверяет деталь, снова затягивает
+    u = ((p / .50) * 4) % 1 if p < .5 else (((p - .78) / .22) * 2) % 1 if p > .78 else 0
+    k = sm(0, .30, u) * sm(1, .45, u)
+    o = sm(.50, .57, p) * sm(.80, .73, p)            # пауза: ключ в стороне
+    a = math.radians(38 - 62 * k)
+    shch = .012 * sn(p * 14) * o                     # левая шевелит деталь
+    x, h = .27 * math.cos(a) - .03, .94 + .25 * math.sin(a)        # ладонь ходит вокруг гайки, головка ключа остаётся на ней
+    return {"_r": (tochka(.375 + .02 * k - .05 * o, x + (.23 - x) * o, h + (1.00 - h) * o), napr(.55 + .1 * o, -.75 * math.cos(a) * (1 - o) + .15 * o, (-.75 * math.sin(a) - .1) * (1 - o) + .55 * o), napr(.6 - .7 * o, -.5 * (1 - o) - .2 * o, .4 + .4 * o)),
+            "_l": (tochka(.40 + .04 * o, -.23 + .16 * o + shch, .95 + .03 * o + shch), napr(.95, .05 + .40 * o, -.1 - .2 * o), napr(.1 + .2 * o, .5, .9))}
+
+
 STOYA = dict(T=4.0, nogi=(.03, -.03), shire=.015)
 DELA = {
     "Idet": dict(T=1.0, v=1.1, opora=.62, vpered=.04, pyatka=.18, podyom=.50, udar=17, tolchok=42, mah=.55, vysota=.045, uzhe=.25, taz_povorot=6, taz_kren=2.6, podskok=.014, kachka=.020, prisest=.034, naklon=2, grud_mah=5,
@@ -332,6 +370,10 @@ DELA = {
     "Smotrit": dict(STOYA, T=10, ruki=smotrit, naklon=-1, golova_vniz=lambda p: 1 + 2 * sn(p * 2), vzglyad=lambda p: 27 * sn(p) * (.75 + .25 * sn(p * 2)), grud=lambda p: 5 * sn(p - .04)),
     "Izmeryaet": dict(STOYA, T=8, ruki=izmeryaet, naklon=0, golova_vniz=lambda p: 20 - 30 * sm(.04, .16, p) * sm(.74, .62, p), vzglyad=lambda p: -8 * sm(.04, .16, p) * sm(.74, .62, p)),
     "Gladit": dict(STOYA, T=4, ruki=gladit, naklon=lambda p: 10 * sm(.0, .16, p) * sm(.9, .72, p), golova_vniz=lambda p: 16 * sm(.0, .14, p) * sm(.95, .75, p), vzglyad=lambda p: 8 * sm(.1, .25, p) * sm(.8, .65, p)),
+    "Beret": dict(STOYA, T=2.4, ruki=beret, nogi=(-.02, .05), naklon=lambda p: 17 * sm(.02, .28, p) * sm(.62, .40, p), golova_vniz=lambda p: 16 * sm(.0, .2, p) * sm(.95, .8, p) + 5 * sm(.45, .55, p) * sm(.95, .8, p),
+                  vzglyad=lambda p: -16 * sm(.66, .78, p) * sm(1, .88, p), grud=lambda p: 9 * sm(.05, .28, p) * sm(.58, .40, p)),
+    "Chinit": dict(STOYA, T=8, ruki=chinit, naklon=lambda p: 17 + 2 * k_chinit(p) + 7 * sm(.50, .60, p) * sm(.80, .72, p), golova_vniz=lambda p: 15 + 4 * sm(.50, .60, p) * sm(.80, .72, p), vzglyad=lambda p: 7 * sm(.50, .60, p) * sm(.80, .72, p),
+                   golova_nabok=lambda p: 7 * sm(.52, .60, p) * sm(.80, .72, p), nogi=(.12, -.10), shire=.04, prisest=.05, grud=lambda p: 4 * k_chinit(p)),
     "Mikroskop": dict(STOYA, T=6, ruki=mikroskop, naklon=22, golova_vniz=26, nogi=(.05, -.05)),
 }
 NE = {}
