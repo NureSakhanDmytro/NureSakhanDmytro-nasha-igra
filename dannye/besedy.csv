@@ -7,7 +7,7 @@ Vrachi_2,Vrach_2,Второй врач,Половина экипажа без ш
 Vrachi_2_b,Vrach_1,Врач,Я им говорила. Кивают и идут дальше.,1.15,Vrachi_2_c,,None,,None,,None
 Vrachi_2_c,Vrach_2,Второй врач,"Значит, готовь мазь.",0.96,Vrachi_2_d,,None,,None,,None
 Vrachi_2_d,Vrach_1,Врач,Мазь готова. И чай с малиной тоже.,1.15,None,,None,,None,,None
-Vrachi_3,Vrach_1,Врач,"Год на льду. Ты своим сказал, когда вернёшься?",1.15,Vrachi_3_b,,None,,None,,None
+Vrachi_3,Vrach_1,Врач,"Полгода на льду. Ты своим сказал, когда вернёшься?",1.15,Vrachi_3_b,,None,,None,,None
 Vrachi_3_b,Vrach_2,Второй врач,"Сказал, что к следующему лету.",0.96,Vrachi_3_c,,None,,None,,None
 Vrachi_3_c,Vrach_1,Врач,И я так сказала.,1.15,Vrachi_3_d,,None,,None,,None
 Vrachi_3_d,Vrach_2,Второй врач,"Значит, так и будет.",0.96,None,,None,,None,,None
