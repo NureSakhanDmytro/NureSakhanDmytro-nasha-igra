@@ -1,6 +1,6 @@
-# Иней по краям экрана: снежинки и ледяные перья. Рисует сам, чужих картинок нет.
+# Тонкий лёд по краям экрана: прозрачная белёсая плёнка, в ней еле видны перья и снежинки. Рисует сам, чужих картинок нет.
 # python blender/iney/iney.py ПАПКА    (нужен numpy, подойдёт python из Блендера)
-# Пишет T_Iney.png: R сам рисунок, G когда он появляется (0 сразу у края, 1 последним), B туман под рисунком.
+# Пишет T_Iney.png: R тонкий рисунок, G когда лёд сюда дорастает (0 сразу у края, 1 последним), B толщина льда.
 import sys, os, math, zlib, struct
 import numpy as np
 OUT = sys.argv[-1]
@@ -79,7 +79,7 @@ for _ in range(6000):
     k = kray(x, y)
     if k < .40 and rnd.random() < (1 - k / .40) ** .8 and all(math.hypot(x - a, y - b) > (r + c) * 1.05 for a, b, c in sn):
         sn.append((x, y, r))
-    if len(sn) > 210:
+    if len(sn) > 70:
         break
 for s in sn:
     snezhinka(*s)
@@ -94,13 +94,35 @@ def pyatna(n):                                      # плавные пятна
     return (g[yi][:, xi] * (1 - fx) + g[yi][:, xi + 1] * fx) * (1 - fy) + (g[yi + 1][:, xi] * (1 - fx) + g[yi + 1][:, xi + 1] * fx) * fy
 
 
+def shum(n, sloi=4):                                # пятна разного размера вместе
+    z = sum(pyatna(n * 2 ** i) * .5 ** i for i in range(sloi))
+    return z / sum(.5 ** i for i in range(sloi))
+
+
+def oskolki(n, X, Y):                               # плоские осколки: номер ближайшей точки и расстояние до границы
+    t = np.stack([rnd.uniform(-60, W + 60, n), rnd.uniform(-60, H + 60, n)], 1)
+    d1, d2, nom = np.full((H, W), 1e9, np.float32), np.full((H, W), 1e9, np.float32), np.zeros((H, W), int)
+    for k, (x, y) in enumerate(t):
+        d = np.hypot(X - x, Y - y).astype(np.float32)
+        blizhe = d < d1
+        d2 = np.where(blizhe, d1, np.minimum(d2, d))
+        nom[blizhe] = k
+        d1 = np.minimum(d1, d)
+    return rnd.random(n)[nom], d2 - d1
+
+
 X, Y = np.meshgrid(np.arange(W), np.arange(H))
 a, b = np.minimum(X, W - X) / (W / 2), np.minimum(Y, H - Y) / (H / 2)
-K = np.clip(np.minimum(a * 1.25, b) + .22 * (np.maximum(a, b) - .5), 0, 1)
-tuman = np.clip(1 - K / .42, 0, 1) ** 1.5 * (.55 + .3 * pyatna(14) + .25 * pyatna(60))
-kogda = np.where(ris > .04, kogda, np.clip(K * 1.9, 0, 1))
+K = np.clip(1 - np.sqrt(np.clip(1 - a * 1.15, 0, 1) ** 5 + np.clip(1 - b, 0, 1) ** 5), 0, 1)     # края плавные, углы круглые
+Xs, Ys = X + 46 * (shum(9) - .5), Y + 46 * (shum(9) - .5)
+c1, g1 = oskolki(260, Xs, Ys)
+kogda = np.clip(K * 2.5 + .30 * (shum(7) - .5) + .10 * (c1 - .5) + .04, 0, 1)                   # граница неровная, как у настоящего льда
+treshchiny = np.exp(-(g1 / 1.6) ** 2) * np.clip(shum(8) * 2.4 - .9, 0, 1)
+lyod = .52 + .55 * (shum(5) - .5) + .20 * (c1 - .5) + .30 * (shum(40, 3) - .5)
+ris = np.clip(ris * .8 + treshchiny * .7, 0, 1)
+tuman = np.clip(lyod, 0, 1)
 im = (np.clip(np.stack([ris, kogda, tuman], -1), 0, 1) * 255 + .5).astype(np.uint8)
 syr = b"".join(b"\0" + im[i].tobytes() for i in range(H))
 kus = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
 open(os.path.join(OUT, "T_Iney.png"), "wb").write(b"\x89PNG\r\n\x1a\n" + kus(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0)) + kus(b"IDAT", zlib.compress(syr, 9)) + kus(b"IEND", b""))
-print("GOTOVO", len(sn), round(float((ris > .1).mean()), 3))
+print("GOTOVO")
