@@ -1,10 +1,8 @@
 # Шрифт «Льдинка» для надписей на экране: узкие буквы со скошенными, как у льда, углами. Рисует сам, чужих шрифтов нет.
-# Запуск: python shrift.py <папка>, получатся Ldinka.ttf и Ldinka_zhirnaya.ttf, жирная для мелких надписей с обводкой. Строчные буквы такие же, как заглавные.
-import math, struct, subprocess, sys, os
+# Запуск: python shrift.py <папка>, получится Ldinka.ttf. Строчные буквы такие же, как заглавные.
+import math, struct, sys, os
 
-ZHIR = len(sys.argv) > 2           # второй запуск, для жирной
-H, TOL, C = 620, 124 if ZHIR else 80, 105          # высота по осевой линии, толщина линии, скос угла
-IMYA = 'Ldinka_zhirnaya' if ZHIR else 'Ldinka'
+H, TOL, C = 620, 80, 105          # высота по осевой линии, толщина линии, скос угла
 W = 290
 
 
@@ -130,8 +128,8 @@ def glif(shir, linii):
     return o + b'\0' * (-len(o) % 4), min(xs), (min(xs), min(ys), max(xs), max(ys)), len(P), len(ks)
 
 
-OTST = 62 if ZHIR else 34                                           # просвет по бокам буквы
-znaki = sorted(B); glify = [b'']; meriki = [(420, 0)]; kart = {32: 1, 160: 1}; glify.append(b''); meriki.append((330 if ZHIR else 230, 0)); ram = []; mp = mk = 0
+OTST = 34                                           # просвет по бокам буквы
+znaki = sorted(B); glify = [b'']; meriki = [(420, 0)]; kart = {32: 1, 160: 1}; glify.append(b''); meriki.append((230, 0)); ram = []; mp = mk = 0
 for z in znaki:
     d, lsb, bb, np_, nk = glif(*B[z]); kart[ord(z)] = len(glify)
     if z.lower() != z:
@@ -146,7 +144,7 @@ VERH, NIZ = 900, -200
 kody = sorted(kart); seg = [[c, c, kart[c]] for c in kody] + [[0xFFFF, 0xFFFF, 0]]; sc = len(seg); st = 2 ** int(math.log2(sc))
 sub = struct.pack('>HHHH', sc * 2, st * 2, int(math.log2(st)), (sc - st) * 2) + b''.join(struct.pack('>H', s[1]) for s in seg) + b'\0\0' + b''.join(struct.pack('>H', s[0]) for s in seg) + b''.join(struct.pack('>H', (s[2] - s[0]) & 0xFFFF if s[2] else 1) for s in seg) + b'\0\0' * sc
 cmap = struct.pack('>HHHHI', 0, 1, 3, 1, 12) + struct.pack('>HHH', 4, len(sub) + 6, 0) + sub
-imya = {1: IMYA, 2: 'Regular', 3: 'Nasha igra: ' + IMYA, 4: IMYA, 5: 'Version 1.0', 6: IMYA}
+imya = {1: 'Ldinka', 2: 'Regular', 3: 'Nasha igra: Ldinka', 4: 'Ldinka', 5: 'Version 1.0', 6: 'Ldinka'}
 zap, tx = b'', b''
 for i, t in imya.items():
     t = t.encode('utf-16-be'); zap += struct.pack('>HHHHHH', 3, 1, 0x409, i, len(t), len(tx)); tx += t
@@ -168,6 +166,4 @@ k = len(T); st = 2 ** int(math.log2(k)); shapka = struct.pack('>IHHHH', 0x10000,
 for t in sorted(T):
     d = T[t]; shapka += t + struct.pack('>III', summa(d), p + len(telo), len(d)); telo += d + b'\0' * (-len(d) % 4)
 f = shapka + telo; i = f.index(T[b'head']); f = f[:i + 8] + struct.pack('>I', (0xB1B0AFBA - summa(f)) & 0xFFFFFFFF) + f[i + 12:]
-open(os.path.join(sys.argv[1], IMYA + '.ttf'), 'wb').write(f); print('GOTOVO', IMYA, n, 'znakov', len(f), 'bayt')
-if not ZHIR:
-    subprocess.check_call([sys.executable, __file__, sys.argv[1], 'zhirnaya'])
+open(os.path.join(sys.argv[1], 'Ldinka.ttf'), 'wb').write(f); print('GOTOVO', n, 'znakov', len(f), 'bayt')
