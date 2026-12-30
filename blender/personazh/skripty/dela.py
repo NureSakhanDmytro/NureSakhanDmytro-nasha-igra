@@ -348,6 +348,15 @@ def chinit(p):        # чинит прибор: затягивает ключо
             "_l": (tochka(.40 + .04 * o, -.23 + .16 * o + shch, .95 + .03 * o + shch), napr(.95, .05 + .40 * o, -.1 - .2 * o), napr(.1 + .2 * o, .5, .9))}
 
 
+DR = lambda p: (.45 + .55 * max(0, sn(p * 2)) ** .5) * (.7 * sn(p * 30) + .3 * sn(p * 22 + .3))      # дрожь: мелкая и быстрая, два раза за круг накатывает сильнее
+
+
+def merznet(p):       # обхватил себя руками, трёт плечи и дрожит
+    t, d = .5 + .5 * sn(p * 6), .011 * DR(p + .01)
+    return {"_r": (tochka(.150, -.165, 1.185 + .045 * t + d), napr(-.22, -.92, .28), napr(.35, .25, .9), (.25, -.35, -1)),
+            "_l": (tochka(.195, .160, 1.150 + .045 * (1 - t) - d), napr(-.22, .92, .28), napr(.35, -.25, .9), (.25, -.35, -1))}
+
+
 STOYA = dict(T=4.0, nogi=(.03, -.03), shire=.015)
 DELA = {
     "Idet": dict(T=1.0, v=1.1, opora=.62, vpered=.04, pyatka=.18, podyom=.50, udar=17, tolchok=42, mah=.55, vysota=.045, uzhe=.25, taz_povorot=6, taz_kren=2.6, podskok=.014, kachka=.020, prisest=.034, naklon=2, grud_mah=5,
@@ -374,6 +383,8 @@ DELA = {
                   vzglyad=lambda p: -16 * sm(.66, .78, p) * sm(1, .88, p), grud=lambda p: 9 * sm(.05, .28, p) * sm(.58, .40, p)),
     "Chinit": dict(STOYA, T=8, ruki=chinit, naklon=lambda p: 17 + 2 * k_chinit(p) + 7 * sm(.50, .60, p) * sm(.80, .72, p), golova_vniz=lambda p: 15 + 4 * sm(.50, .60, p) * sm(.80, .72, p), vzglyad=lambda p: 7 * sm(.50, .60, p) * sm(.80, .72, p),
                    golova_nabok=lambda p: 7 * sm(.52, .60, p) * sm(.80, .72, p), nogi=(.12, -.10), shire=.04, prisest=.05, grud=lambda p: 4 * k_chinit(p)),
+    "Merznet": dict(T=4, ruki=merznet, nogi=(.015, -.015), shire=-.022, noski=1, prisest=.030, plechi=9, vdohov=2, naklon=lambda p: 9 + 1.6 * DR(p), golova_vniz=lambda p: 9 + 2.4 * DR(p + .013), vzglyad=lambda p: 5 * sn(p) + 1.8 * DR(p + .02),
+                    grud=lambda p: 1.5 * sn(p * 2) + 2.8 * DR(p + .007), sdvig=lambda p: .010 * sn(p) + .005 * DR(p + .005)),
     "Mikroskop": dict(STOYA, T=6, ruki=mikroskop, naklon=22, golova_vniz=26, nogi=(.05, -.05)),
 }
 NE = {}
