@@ -151,6 +151,7 @@ def kadr(imya, g, p):
     dal("neck_01")
     W["head"] = R3("Z", gr * .3 + gy) @ R3("Y", q("golova_nabok")) @ R3("X", nak * .45 + gv + g.get("kivok", 0) * cs(2 * p))
     dal("head")
+    ROT[:] = [H["head"] + W["head"] @ (V(0, -.104, 1.542) - REST["head"][0])]      # где сейчас рот, это нужно движению «ест»
     IK = g["ruki"](p) if "ruki" in g else {}
     for d, s, ph in (("_l", 1, p), ("_r", -1, (p + .5) % 1)):
         dal("thigh" + d)
@@ -357,6 +358,31 @@ def merznet(p):       # обхватил себя руками, трёт пле�
             "_l": (tochka(.195, .160, 1.150 + .045 * (1 - t) - d), napr(-.22, .92, .28), napr(.35, -.25, .9), (.25, -.35, -1))}
 
 
+ROT = []
+LOZHKA = dict(vpered=.085, k_ladoni=.028, dlina=.112)     # ложка в кулаке: на сколько метров от запястья её держат пальцы, на сколько она ближе к ладони и где черпак
+
+
+def lozhka(f, b):
+    """Куда смотрит ложка и где её держат, если пальцы смотрят по f, а большой палец по b."""
+    b = ed(b - f * b.dot(f))
+    d = ed(.34 * f + .94 * b)
+    return d, f * LOZHKA["vpered"] + np.cross(b, f) * LOZHKA["k_ladoni"]
+
+
+def est(p):           # сидит за столом и ест: зачерпнул из миски, поднёс ложку ко рту, опустил. Левая рука лежит у миски
+    k = sm(.24, .50, p) * sm(.90, .66, p)            # 0 ложка в миске, 1 у рта
+    u = sm(.0, .10, p) * sm(.26, .16, p)             # черпает: ложка идёт от себя и поднимается с борщом
+    f0, b0 = napr(.55, -.60, -.30), napr(.30, -.35, -.80)
+    f1, b1 = napr(.30, -.92, .12), napr(-.72, -.30, .42)
+    q0, qm, q1 = [Matrix(os_(x, y).tolist()).to_quaternion() for x, y in ((f0, b0), (napr(.92, -.15, .30), napr(-.05, -1, .02)), (f1, b1))]      # на полпути ложка лежит ровно, чтобы борщ не вылился
+    o = np.array(q0.slerp(qm, sm(0, .3, k)).slerp(q1, sm(.4, 1, k)).to_matrix())
+    f, b = o[:, 2], o[:, 1]
+    d, hv = lozhka(f, b)
+    cherpak = tochka(.42 + .035 * u, .015, .852 - .012 * u) * (1 - k) + (ROT[0] + V(0, -.012, 0)) * k + V(-.05, -.05, .05) * math.sin(math.pi * k)
+    return {"_r": (cherpak - d * LOZHKA["dlina"] - hv, f, b, (.75, .25, -.75)),
+            "_l": (tochka(.33, -.205, .815), napr(.70, .66, -.12), napr(.45, -.45, .75), (.8, .2, -.8))}
+
+
 STOYA = dict(T=4.0, nogi=(.03, -.03), shire=.015)
 DELA = {
     "Idet": dict(T=1.0, v=1.1, opora=.62, vpered=.04, pyatka=.18, podyom=.50, udar=17, tolchok=42, mah=.55, vysota=.045, uzhe=.25, taz_povorot=6, taz_kren=2.6, podskok=.014, kachka=.020, prisest=.034, naklon=2, grud_mah=5,
@@ -385,6 +411,7 @@ DELA = {
                    golova_nabok=lambda p: 7 * sm(.52, .60, p) * sm(.80, .72, p), nogi=(.12, -.10), shire=.04, prisest=.05, grud=lambda p: 4 * k_chinit(p)),
     "Merznet": dict(T=4, ruki=merznet, nogi=(.015, -.015), shire=-.022, noski=1, prisest=.030, plechi=9, vdohov=2, naklon=lambda p: 9 + 1.6 * DR(p), golova_vniz=lambda p: 9 + 2.4 * DR(p + .013), vzglyad=lambda p: 5 * sn(p) + 1.8 * DR(p + .02),
                     grud=lambda p: 1.5 * sn(p * 2) + 2.8 * DR(p + .007), sdvig=lambda p: .010 * sn(p) + .005 * DR(p + .005)),
+    "Est": dict(T=4, sidit=.575, ruki=est, naklon=lambda p: 15 + 4 * sm(.24, .48, p) * sm(.86, .66, p), golova_vniz=lambda p: 15 - 9 * sm(.24, .48, p) * sm(.90, .68, p), grud=lambda p: 3 * sm(.24, .50, p) * sm(.90, .66, p)),
     "Mikroskop": dict(STOYA, T=6, ruki=mikroskop, naklon=22, golova_vniz=26, nogi=(.05, -.05)),
 }
 NE = {}
