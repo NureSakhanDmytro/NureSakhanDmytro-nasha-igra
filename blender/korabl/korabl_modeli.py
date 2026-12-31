@@ -332,7 +332,7 @@ def _(g):
     for x in (-42, 42):
         for y in (-98, 98): g.box(x-3, x+3, y-3, y+3, 0, 165, 'Metall', 1)
     for z in (30, 112):
-        g.box(-44, 44, -100, 100, z, z+10, 'Derevo', 2); g.box(-40, 40, -96, 96, z+10, z+24, 'Matras', 5); g.box(-41, 41, -30, 96, z+16, z+29, 'Tkan_sinyaya', 5); g.box(-28, 28, -92, -56, z+23, z+34, 'Belyy', 5)
+        g.box(-44, 44, -100, 100, z, z+10, 'Derevo', 2); g.box(-40, 40, -96, 96, z+10, z+24, 'Matras', 5); g.box(-41, 41, -30, 96, z+16, z+29, 'Tkan_sinyaya', 5); g.box(-28, 28, -92, -56, z+23, z+34, 'Polotno', 5)
         g.box(-44, 44, -101, -97, z, z+34, 'Derevo'); g.box(-44, 44, 97, 101, z, z+26, 'Derevo')
     g.box(40, 44, -60, 40, 140, 146, 'Metall', 1); g.box(-40, 40, -90, 90, 3, 28, 'Derevo', 2)
     for x in (43, 49): pass
@@ -340,7 +340,7 @@ def _(g):
     for z in (25, 55, 85, 115): g.cyl((48, 56, z), (48, 92, z), 2.2, 'Metall', n=8)
 @item('Koyka1')
 def _(g):
-    g.box(-48, 48, -102, 102, 0, 32, 'Derevo', 3); g.box(-45, 45, -98, 98, 32, 48, 'Matras', 5); g.box(-46, 46, -30, 98, 38, 54, 'Tkan_krasnaya', 5); g.box(-30, 30, -94, -56, 47, 60, 'Belyy', 6); g.box(-48, 48, -105, -100, 0, 85, 'Derevo', 3)
+    g.box(-48, 48, -102, 102, 0, 32, 'Derevo', 3); g.box(-45, 45, -98, 98, 32, 48, 'Matras', 5); g.box(-46, 46, -30, 98, 38, 54, 'Tkan_krasnaya', 5); g.box(-30, 30, -94, -56, 47, 60, 'Polotno', 6); g.box(-48, 48, -105, -100, 0, 85, 'Derevo', 3)
 @item('Stol_stul')       # письменный стол у стены -Y и стул
 def _(g):
     g.box(-55, 55, -30, 30, 71, 76, 'Derevo_svet', 1.5); g.box(-53, -20, -28, 28, 0, 71, 'Derevo', 1)
@@ -382,7 +382,7 @@ def _(g):
     g.box(-38, 38, -36, 36, 0, 118, 'Nerzhaveyka', 3); g.box(-35, 35, 35, 39, 6, 114, 'Nerzhaveyka', 2); g.cyl((-28, 42, 40), (-28, 42, 90), 2.4, 'Bort_temnyy', n=8)
 @item('Kushetka')
 def _(g):
-    g.box(-44, 44, -98, 98, 42, 50, 'Metall', 2); g.box(-42, 42, -96, 96, 50, 64, 'Belyy', 5); g.box(-43, 43, -20, 96, 56, 68, 'Metall_goluboy', 5); g.box(-28, 28, -92, -58, 63, 74, 'Belyy', 6)
+    g.box(-44, 44, -98, 98, 42, 50, 'Metall', 2); g.box(-42, 42, -96, 96, 50, 64, 'Polotno', 5); g.box(-43, 43, -20, 96, 56, 68, 'Metall_goluboy', 5); g.box(-28, 28, -92, -58, 63, 74, 'Polotno', 6)
     for x in (-38, 38):
         for y in (-90, 90): g.cyl((x, y, 0), (x, y, 42), 3, 'Metall', n=8)
     g.cyl((52, -88, 0), (52, -88, 165), 2, 'Metall', n=8); g.box(46, 58, -92, -84, 138, 160, 'Belyy', 2)
@@ -545,5 +545,17 @@ def _(g): g.box(0, 112, -3, 3, 4, 119, 'Metall_goluboy', 1.5); g.cyl((98, -7, 62
 def _(g): g.cyl((0, 0, 40), (0, 0, 84), 9, 'Korpus_krasnyy'); g.cyl((0, 0, 84), (0, 0, 94), 4, 'Chernyy'); g.pipe([(0, 0, 90), (12, 0, 88), (12, 0, 60)], 1.8, 'Chernyy')
 @item('Gromkogovoritel')
 def _(g): g.box(-12, 12, -4, 10, 0, 30, 'Belyy', 3); g.cyl((0, 9, 15), (0, 13, 15), 9, 'Bort_temnyy', n=16)
+@item('Lampa_bort')      # корабельный светильник на стене, стена в X=0, решётка вдоль Z
+def _(g):
+    g.box(0, 5, -13, 13, -19, 19, 'Metall', 3); g.ball((5, 0, 0), (11, 9, 15), 'Lampa', 20, 12)
+    for y in (-6, 0, 6): g.pipe([(4, y, -18), (15-abs(y)*.35, y, -13), (18-abs(y)*.45, y, 0), (15-abs(y)*.35, y, 13), (4, y, 18)], .9, 'Bort_temnyy', 6)
+    for z in (-7, 7): g.pipe([(4, -11, z), (13, -8, z), (17, 0, z), (13, 8, z), (4, 11, z)], .9, 'Bort_temnyy', 6)
+    g.box(0, 17, -14, 14, 19, 22, 'Bort_temnyy', 1)
+@item('Lampa_perenoska') # рабочий прожектор на треноге, светит вдоль +X
+def _(g):
+    for k in range(3):
+        a = math.radians(120*k+60); g.cyl((0, 0, 62), (34*math.cos(a), 34*math.sin(a), 0), 1.8, 'Zheltyy', n=8)
+    g.cyl((0, 0, 50), (0, 0, 128), 2, 'Metall', n=10); g.box(-7, 7, -20, 20, 118, 146, 'Zheltyy', 2); g.box(6, 9, -17, 17, 121, 143, 'Lampa', 1); g.pipe([(-3, -20, 132), (-3, -24, 150), (-3, 24, 150), (-3, 20, 132)], 1.2, 'Chernyy')
+    g.pipe([(-6, 0, 120), (-22, 6, 40), (-46, 10, 2), (-90, -14, 1.5)], 1, 'Chernyy', 6)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'korabl.blend'))
 print('GOTOVO')
