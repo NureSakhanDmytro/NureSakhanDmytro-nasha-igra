@@ -1,5 +1,5 @@
-# Комнаты корабля: внутри видно весь ярус, комната героя светлая и с высокими стенами, соседние в полумраке. Запуск из редактора при открытом L_Korabl, можно повторять после любых правок стен и мебели.
-# Ставит у каждой комнаты дальние стены: у борта в полный рост, между комнатами средние, в коридоре их нет. Ставит прозрачные окна со светом и перекрытие, раскладывает вещи по комнатам и отдаёт списки BP_Komnaty.
+# Комнаты корабля: внутри видно весь ярус, стены везде в полный рост, комната героя светлая, соседние в полумраке. Запуск из редактора при открытом L_Korabl, можно повторять после любых правок стен и мебели.
+# Ставит все стены яруса в полный рост, каждую один раз. Полупрозрачными те, что закрывают героя, делает материал M_Korabl_stena. Ставит прозрачные окна со светом и перекрытие, раскладывает вещи по комнатам и отдаёт списки BP_Komnaty.
 import unreal
 AS = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); V, Rot = unreal.Vector, unreal.Rotator; MO = '/Game/NashaIgra/Korabl/Modeli/SM_'; MI = '/Game/NashaIgra/Urovni/Materialy/MI_Korabl_'
 POL = [-680, -340, 0, 340]; NIZ = [-590, -265, 80, 420]   # пол яруса и верх низких стен
@@ -8,7 +8,6 @@ K = [('mashinnoe', 0, -2000, -560, -900, 560), ('generatornaya', 0, -900, 85, -2
      ('nadstroyka', 2, -890, -430, 300, -60), ('ekipirovka', 2, -890, -60, 300, 430), ('shtab', 2, 300, -430, 890, 430), ('rubka', 3, -730, -430, 300, -60), ('kayuta_kapitana', 3, -730, -60, -100, 430), ('radio', 3, -100, -60, 300, 430), ('mostik', 3, 300, -430, 890, 430),
      ('pustota_niz', 0, -900, -560, 0, -435), ('pustota_seredina', 1, -900, -560, 0, -435)]   # сюда входа нет, только перекрытие
 PROHOD = {'koridor_niz': 'holl_niz', 'holl_niz': 'koridor_niz', 'koridor': 'holl_seredina', 'holl_seredina': 'koridor', 'nadstroyka': '', 'rubka': ''}   # видны всегда, пока герой на этом ярусе
-SREDNYAYA = 150   # высота стен между комнатами, см
 NOM = {k[0]: i for i, k in enumerate(K)}
 for a in AS.get_all_level_actors():
     if a.get_actor_label().startswith('Komnata_') or a.get_class().get_name() == 'BP_Komnaty_C': AS.destroy_actor(a)
@@ -22,39 +21,44 @@ G = {l: a.get_actor_bounds(False) for a in A for l in [lab(a)] if l.startswith('
 def dobavit(a, k, k2=-1, v=0):
     "v: 0 низкая вещь, 1 видна только из самой комнаты, 2 лампа"
     veshchi.append(a); kom1.append(k); kom2.append(k2); vid.append(v)
-def predmet(mesh, name, p, yaw=0, sc=None, mat=None, k=None):
+def predmet(mesh, name, p, yaw=0, sc=None, mat=None, k=None, v=1):
     a = AS.spawn_actor_from_object(unreal.load_asset(mesh), p, Rot(0, 0, yaw)); a.set_actor_label('Komnata_'+name); a.set_folder_path('Korabl/Komnaty'); c = a.static_mesh_component; c.set_editor_property('use_default_collision', False); c.set_collision_profile_name('NoCollision'); c.set_editor_property('can_ever_affect_navigation', False); c.set_editor_property('cast_shadow', False)
     if sc: a.set_actor_scale3d(V(*sc))
     if mat: c.set_material(0, unreal.load_asset(mat))
-    if k is not None: dobavit(a, k, NOM.get('koridor' if K[k][0] == 'holl_seredina' else 'koridor_niz', -1) if K[k][0] in ('holl_seredina', 'holl_niz') else -1, 1)
+    if k is not None: dobavit(a, k, NOM.get('koridor' if K[k][0] == 'holl_seredina' else 'koridor_niz', -1) if K[k][0] in ('holl_seredina', 'holl_niz') else -1, v)
     return a
-def kub(name, x0, y0, z0, x1, y1, z1, mat, k=None): return predmet('/Engine/BasicShapes/Cube', name, V((x0+x1)/2, (y0+y1)/2, (z0+z1)/2), sc=((x1-x0)/100, (y1-y0)/100, (z1-z0)/100), mat=mat, k=k)
+def kub(name, x0, y0, z0, x1, y1, z1, mat, k=None, v=1): return predmet('/Engine/BasicShapes/Cube', name, V((x0+x1)/2, (y0+y1)/2, (z0+z1)/2), sc=((x1-x0)/100, (y1-y0)/100, (z1-z0)/100), mat=mat, k=k, v=v)
 dveri = [(a.get_actor_location(), lab(a)) for a in A if lab(a).startswith('Vykhod_') and abs(a.get_actor_location().y) < 700]
-kryshki, STENY = [], {}
+def dymka(a, os_=0, mat='Dymka'):
+    "Полупрозрачная стена поверх спрятанной. os_: 'x' стена вдоль X, 'y' вдоль Y"
+    c = a.static_mesh_component; c.set_editor_property('overlay_material', unreal.load_asset(MI+mat)); c.set_default_custom_primitive_data_float(0, {'x': 1, 'y': 2}.get(os_, 0))
+kryshki, STENY, STOIT = [], {}, {}      # STOIT: где на каждой линии стена уже есть, чтобы у соседних комнат не было двух одинаковых
 for i, (n, e, x0, y0, x1, y1) in enumerate(K):
     if n.startswith('pustota'): kryshki.append(None); continue
     z0, z1 = NIZ[e], POL[e]+318; m = MI+('Stena' if e < 2 else 'Stena_belaya'); j = 0
-    for os_, at, a0, a1 in (('x', y0, x0, x1), ('y', x1, y0, y1)):       # дальние от камеры стороны: −Y и +X
+    for os_, at, a0, a1, luna in (('x', y0, x0, x1, 1), ('y', x1, y0, y1, 1), ('x', y1, x0, x1, 0), ('y', x0, y0, y1, 0)):       # luna: с этой стороны в окна светит луна
         otr = []
         for l, (o, b) in G.items():
             if yarus(o.z) != e: continue
             t, w, s, d = (o.y, b.y, o.x, b.x) if os_ == 'x' else (o.x, b.x, o.y, b.y)
             if w < 9 and abs(t-at) < 22 and min(s+d, a1)-max(s-d, a0) > 2: otr.append((max(s-d, a0), min(s+d, a1), t))
-        naruzhu = e >= 2 and ((os_ == 'x' and at == -430) or (os_ == 'y' and at == 890))
+        naruzhu = e >= 2 and ((os_ == 'x' and abs(at) == 430) or (os_ == 'y' and at in (890, -890, -730)))
         if naruzhu:
-            p = sorted((q.x-(0), 60) for q, _ in dveri if os_ == 'x' and yarus(q.z) == e and abs(q.y-at) < 40 and a0 < q.x < a1); s = a0; otr = []
+            p = sorted((u, 60) for q, _ in dveri for u, w in [(q.x, q.y) if os_ == 'x' else (q.y, q.x)] if yarus(q.z) == e and abs(w-at) < 40 and a0 < u < a1); s = a0; otr = []
             for q, w in p: otr.append((s, q-w, at)); s = q+w
             otr.append((s, a1, at))
-        snaruzhi = (os_ == 'x' and at == -560) or naruzhu; bort = snaruzhi or at in (1200, -435)      # за этой стороной больше нет комнат
-        if not bort and n in PROHOD: continue
-        z1 = POL[e]+(318 if bort else SREDNYAYA); okon = max(1, round((a1-a0)/300)) if snaruzhi and e and n != 'mostik' else 0
-        otr.sort(); t = otr[0][2] if otr else at; s = a0; STENY[n, os_] = t
+        snaruzhi = (os_ == 'x' and abs(at) == 560) or naruzhu; est = STOIT.setdefault((e, os_, at), []); okon = max(1, round((a1-a0)/300)) if snaruzhi and e and n != 'mostik' else 0
+        otr.sort(); t = otr[0][2] if otr else at; s = a0
+        if luna: STENY[n, os_] = t
+        svobodno = lambda u: not any(p-1 < u < q+1 for p, q in est)
         def stena(p, q, za, zb):
             global j
-            if q-p < 3: return
-            j += 1; kub(f'{n}_stena_{j}', *((p, t-8, za, q, t+8, zb) if os_ == 'x' else (t-8, p, za, t+8, q, zb)), m, i)
+            kr = sorted({p, q, *[u for w in est for u in w if p < u < q]})
+            for p, q in zip(kr, kr[1:]):
+                if q-p < 3 or not svobodno((p+q)/2): continue
+                j += 1; dymka(kub(f'{n}_stena_{j}', *((p, t-8, za, q, t+8, zb) if os_ == 'x' else (t-8, p, za, t+8, q, zb)), m, i, 0), os_)
         for p, q, _ in otr+[(a1, a1, 0)]:
-            if 3 < p-s <= 190 and bort: stena(s, p, POL[e]+230, z1)                 # перемычка над дверью
+            if 3 < p-s <= 190: stena(s, p, POL[e]+230, z1)                 # перемычка над дверью
             if q <= p: break
             if n == 'mostik':                                              # рубка капитана: окна во всю стену
                 stena(p, q, POL[e]+232, z1); k = max(1, round((q-p)/110))
@@ -62,15 +66,17 @@ for i, (n, e, x0, y0, x1, y1) in enumerate(K):
             else:
                 u0 = p
                 for u in ([-1947] if n == 'sanuzel' and os_ == 'x' else [a0+(a1-a0)*(h+.5)/okon for h in range(okon)]):      # в санузле окно над душем, иначе его закроют кабинки
-                    if not p+52 < u < q-52: continue
-                    stena(u0, u-50, z0, z1); u0 = u+50; ug = 0 if os_ == 'x' else 90; c = V(u, t, z0) if os_ == 'x' else V(t, u, z0)
-                    w = predmet(MO+'Stena_okno', f'{n}_okno_{os_}{round(u)}', c, ug, (1, 1, (z1-z0)/238), k=i); w.static_mesh_component.set_material([str(x) for x in w.static_mesh_component.get_material_slot_names()].index('Stena'), unreal.load_asset(m))
+                    if not p+52 < u < q-52 or not svobodno(u): continue
+                    stena(u0, u-50, z0, z1); u0 = u+50; ug = {('x', 1): 0, ('y', 1): 90, ('x', 0): 180, ('y', 0): -90}[os_, luna]; c = V(u, t, z0) if os_ == 'x' else V(t, u, z0)
+                    w = predmet(MO+'Stena_okno', f'{n}_okno_{os_}{round(u)}', c, ug, (1, 1, (z1-z0)/238), k=i, v=0); sl = [str(x) for x in w.static_mesh_component.get_material_slot_names()]; w.static_mesh_component.set_material(sl.index('Stena'), unreal.load_asset(m)); [w.static_mesh_component.set_material(sl.index(x), unreal.load_asset(MI+'Latun_okna')) for x in ('Latun', 'Metall')]; dymka(w, os_)
+                    if not luna: continue
                     naklon = Rot(0, -48, 108);      # тот же угол, что у луны и солнца в svet.py
                     c = c+V(0, 0, 92*(z1-z0)/238); L = predmet(MO+'Luch_okna', f'{n}_luch_{os_}{round(u)}', c if os_ == 'x' else c-V(26, 0, 0), k=i); L.set_actor_rotation(naklon, False)
                     P = AS.spawn_actor_from_class(unreal.SpotLight, c+unreal.MathLibrary.get_forward_vector(naklon)*18, naklon); P.set_actor_label(f'Komnata_{n}_svet_okna_{os_}{round(u)}'); P.set_folder_path('Korabl/Komnaty'); P.tags = ['Svet_okna']; q1 = P.spot_light_component; q1.set_mobility(unreal.ComponentMobility.MOVABLE); P.set_actor_rotation(naklon, False)
                     [q1.set_editor_property(x, y) for x, y in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=45, use_temperature=True, temperature=8200, attenuation_radius=480, inner_cone_angle=11, outer_cone_angle=16, cast_shadows=True).items()]; dobavit(P, i, -1, 1)
                 stena(u0, q, z0, z1)
             s = max(s, q)
+        est.append((a0, a1))
     kryshki.append(None)
 # рисунки и надписи команды краской и фломастером: комната, стена (x дальняя, y правая), место вдоль стены от угла, высота низа над полом, размер, картинка из blender/risunki
 for n, os_, u, z, s, kart in (('kayuta_1', 'x', 52, 180, .98, 'Flag_kraska'), ('kayuta_1', 'x', 250, 178, .96, 'Slava'), ('kayuta_1', 'y', 250, 72, 1.25, 'Dni'), ('kayuta_2', 'x', 52, 180, .98, 'Vdoma'), ('kayuta_2', 'x', 250, 178, .96, 'Flag_flomaster'), ('kayuta_3', 'x', 52, 180, .98, 'Razom'), ('kayuta_3', 'x', 250, 178, .96, 'Flag_kraska'),
@@ -87,6 +93,8 @@ for a in A:                                                                # н�
     if isinstance(a, unreal.StaticMeshActor) and lab(a).startswith(('Stena_', 'Nadstroyka', 'Rubka')) and yarus(a.get_actor_bounds(False)[0].z) > 1:
         for q, x in enumerate(a.static_mesh_component.get_materials()):
             if x and x.get_name() == 'MI_Korabl_Belyy': a.static_mesh_component.set_material(q, unreal.load_asset(MI+'Stena_belaya')); print('stal', lab(a))
+for a in A:                                                                # низ стен, надстройка и кабинки в туалете
+    if isinstance(a, unreal.StaticMeshActor) and lab(a).startswith(('Stena_', 'Nadstroyka_niz', 'Rubka_niz', 'Kabinki_')) and '_verkh' not in lab(a): b = a.get_actor_bounds(False)[1]; dymka(a, 0 if not lab(a).startswith('Stena_') else 'x' if b.y < 9 else 'y', 'Dymka_kabinok' if lab(a).startswith('Kabinki_') else 'Dymka')
 # плафоны и лучи под потолочными лампами
 for a in A:
     l = lab(a)
@@ -100,7 +108,7 @@ for a in A:
     l, c = lab(a), a.get_class().get_name(); o, b = a.get_actor_bounds(False); p = a.get_actor_location() if isinstance(a, unreal.Light) or c.startswith('BP_') else o
     if l in TR: dobavit(a, NOM[TR[l][0]], NOM[TR[l][1]]); continue
     if l.startswith(NE) or l.startswith('Svet_Vykhod'): continue
-    if c == 'BP_Kholodilnik_C': dobavit(a, gde(p), -1, 0); continue
+    if c in ('BP_Kholodilnik_C', 'BP_Kabinka_dver_C'): dobavit(a, gde(p), -1, 0); continue
     if c.startswith('BP_'):
         if (c.endswith('_vid_C') or c in ('BP_Batareya_C', 'BP_Yashchik_mekhanika_C', 'BP_Filtr_C', 'BP_Generator_zadanie_C', 'BP_Kurtka_na_kryuchke_C')): dvizh.append(a)
         continue

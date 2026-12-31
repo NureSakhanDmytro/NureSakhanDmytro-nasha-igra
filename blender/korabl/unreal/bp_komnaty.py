@@ -1,16 +1,18 @@
-# Собирает BP_Komnaty: внутри корабля открывает все комнаты яруса героя. Высокие стены стоят только в его комнате, лампы соседних комнат горят вполсилы. С палубы комнаты закрыты перекрытием, вещи и люди в них спрятаны. Списки заполняет komnaty.py
+# Собирает BP_Komnaty: внутри корабля открывает все комнаты яруса героя. Говорит материалу стен (MPC_Steny), где комната героя и куда смотрит камера: стены перед героем и в соседних комнатах полупрозрачные. Лампы соседних комнат горят вполсилы. С палубы комнаты закрыты перекрытием, вещи и люди в них спрятаны. Списки заполняет komnaty.py
 import unreal, os
 exec(open(os.path.normpath(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), '..', 'blender', 'korabl', 'unreal', 'bp_obshchee.py')), encoding='utf8').read())
 P = '/Game/NashaIgra/Korabl/BP_Komnaty'; b = bpnew(P, unreal.Actor); AR = 'Array of Actor Object Reference'
 for a in (('Ot', 'Array of Vector Structure', 'Ближний угол каждой комнаты: X, Y и номер яруса'), ('Do', 'Array of Vector Structure', 'Дальний угол каждой комнаты: X, Y и номер яруса'), ('Kryshki', AR, 'Перекрытие над комнатой, порядок как в Ot'), ('Veshchi', AR, 'Вещи, стены и лампы комнат'), ('Komnata_1', 'Array of Integer', 'Номер комнаты вещи, порядок как в Veshchi'), ('Komnata_2', 'Array of Integer', 'Вторая комната, для трапов. Иначе -1'), ('Vid', 'Array of Integer', '0 вещь, 1 видна только из самой комнаты, 2 лампа'), ('Prohod', 'Array of Boolean', 'Коридоры и лестницы: видны всегда, пока герой на этом ярусе'), ('Zapert', 'Array of Boolean', 'Сюда нет входа, перекрытие не открывается'),
           ('Dvizh', AR, 'Люди и предметы, которые могут перейти в другую комнату')): var(b, *a, True)
-for a in (('Vidno', 'b', 'Результат проверки одной вещи или человека'), ('Zakryto', 'Array of Float (double-precision)', '1: комната закрыта, 0: открыта'), ('Materialy', 'Array of MaterialInstanceDynamic Object Reference', 'Материал тьмы каждой комнаты'), ('Spryatano', 'Array of Boolean', 'Вещь спрятали мы'), ('Lyudi_spryatany', AR, 'Кого спрятали мы'), ('Svet', 'Actor Object Reference', 'BP_Svet_korablya уровня'), ('Komnata', 'i', 'Где герой. -1: на палубе'), ('Nomer', 'i', 'Счётчик в цикле'), ('Schyot', 'r', 'Секунды до следующей проверки вещей'), ('Schyot_lyudi', 'r', 'Секунды до поиска новых людей'), ('Yarus', 'i', 'Ярус героя: 0 машины, 1 каюты, 2 палуба, 3 рубка')): var(b, *a)
+for a in (('Vidno', 'b', 'Результат проверки одной вещи или человека'), ('Zakryto', 'Array of Float (double-precision)', '1: комната закрыта, 0: открыта'), ('Materialy', 'Array of MaterialInstanceDynamic Object Reference', 'Материал тьмы каждой комнаты'), ('Spryatano', 'Array of Boolean', 'Вещь спрятали мы'), ('Lyudi_spryatany', AR, 'Кого спрятали мы'), ('Svet', 'Actor Object Reference', 'BP_Svet_korablya уровня'), ('Komnata', 'i', 'Где герой. -1: на палубе'), ('Nomer', 'i', 'Счётчик в цикле'), ('Schyot', 'r', 'Секунды до следующей проверки вещей'), ('Schyot_lyudi', 'r', 'Секунды до поиска новых людей'), ('Dlya_sten', 'i', 'Комната, которую уже знает материал стен'), ('Smena', 'r', 'Переход стен к новой комнате: 0 начался, 1 готово'), ('Vnutri', 'r', '1: герой внутри корабля, 0: на палубе, стены сплошные'), ('Ramka', 'LinearColor Structure', 'Углы комнаты героя: X, Y, X, Y'), ('Koridor', 'r', '1: герой в коридоре'), ('Yarus', 'i', 'Ярус героя: 0 машины, 1 каюты, 2 палуба, 3 рубка')): var(b, *a)
 var(b, 'Vremya_s', 'r', 'За сколько секунд комната открывается и закрывается', True)
 B.compile_blueprint(b); unreal.get_default_object(gen(P)).set_editor_property('Vremya_s', .35)
+MPC = '"/Game/NashaIgra/Korabl/Materialy/MPC_Steny.MPC_Steny"'; vek = lambda n, *q: f'(`KismetMaterialLibrary.SetVectorParameterValue` {MPC} "{n}" (`KismetMathLibrary.MakeColor` {" ".join(q)}))'
 g = lambda n, i: f'(`KismetArrayLibrary.Array_Get` (`self.{n}`) {i})'
 NM = '(`self.Nomer`)'; AB = '`KismetMathLibrary.Abs`'
 zapisat(P, f"""(event `self.ReceiveBeginPlay`
   (set `self.Komnata` -1)
+  (set `self.Dlya_sten` -1)
   (set `self.Svet` (`GameplayStatics.GetActorOfClass` "/Game/NashaIgra/Korabl/BP_Svet_korablya.BP_Svet_korablya_C"))
   (for _k (`self.Kryshki`)
     (`KismetArrayLibrary.Array_Add` (`self.Zakryto`) 1.0)
@@ -47,6 +49,23 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
       (bind _pryat (or (<= _stalo 0.0) (> _et (`self.Yarus`))))
       (if (!= _pryat (`Actor.bHidden` _k)) (`Actor.SetActorHiddenInGame` :self _k :bNewHidden _pryat))
       (set `self.Nomer` (+ {NM} 1)))
+    ; Стены: новая комната героя проявляется плавно
+    (if (and (>= (`self.Komnata`) 0) (!= (`self.Komnata`) (`self.Dlya_sten`)))
+      (`KismetMaterialLibrary.SetVectorParameterValue` {MPC} "Prezhnyaya" (`self.Ramka`))
+      (bind _staryy (`self.Koridor`))
+      (bind _ot {g('Ot', '(`self.Komnata`)')})
+      (bind _do {g('Do', '(`self.Komnata`)')})
+      (set `self.Ramka` (`KismetMathLibrary.MakeColor` (.x _ot) (.y _ot) (.x _do) (.y _do)))
+      {vek('Komnata', '(.x _ot)', '(.y _ot)', '(.x _do)', '(.y _do)')}
+      {vek('Koridory', "(`KismetMathLibrary.SelectFloat` 1.0 0.0 "+g('Prohod', '(`self.Komnata`)')+")", '_staryy', '0.0', '0.0')}
+      (set `self.Koridor` (`KismetMathLibrary.SelectFloat` 1.0 0.0 {g('Prohod', '(`self.Komnata`)')}))
+      (set `self.Smena` 0.0)
+      (set `self.Dlya_sten` (`self.Komnata`)))
+    (set `self.Smena` (`KismetMathLibrary.FInterpTo_Constant` (`self.Smena`) 1.0 DeltaSeconds (/ 1.0 (`self.Vremya_s`))))
+    (set `self.Vnutri` (`KismetMathLibrary.FInterpTo_Constant` (`self.Vnutri`) (`KismetMathLibrary.SelectFloat` 1.0 0.0 (>= (`self.Komnata`) 0)) DeltaSeconds (/ 1.0 (`self.Vremya_s`))))
+    (bind (_fx _fy _fz) (`KismetMathLibrary.BreakVector` (`KismetMathLibrary.GetForwardVector` (`KismetMathLibrary.MakeRotator` 0.0 0.0 (.yaw (`PlayerCameraManager.GetCameraRotation` (`GameplayStatics.GetPlayerCameraManager` 0)))))))
+    {vek('Kamera', '_fx', '_fy', '(`self.Smena`)', '(`self.Vnutri`)')}
+    {vek('Geroy', '_x', '_y', '_z', '1.0')}
     (set `self.Schyot` (- (`self.Schyot`) DeltaSeconds))
     (if (<= (`self.Schyot`) 0.0)
       (set `self.Schyot` 0.08)

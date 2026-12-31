@@ -41,8 +41,39 @@ def novyy(name):
     p = f'{MD}/{name}'
     if EA.does_asset_exist(p): m = unreal.load_asset(p); ML.delete_all_material_expressions(m); return m
     return AT.create_asset(name, MD, unreal.Material, unreal.MaterialFactoryNew())
-def glavnyy():
-    m = novyy('M_Korabl'); m.set_editor_property('tangent_space_normal', False)
+def steny_mpc():
+    "MPC_Steny: где комната героя и куда смотрит камера, пишет BP_Komnaty. Vidno_*: насколько видны стены, 0 совсем не видны, 1 сплошные. Vidno_verkh: верхняя кромка, по ней читается форма стены"
+    p = f'{MD}/MPC_Steny'; c = unreal.load_asset(p) if EA.does_asset_exist(p) else AT.create_asset('MPC_Steny', MD, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    def dop(sv, cls, znach):
+        v = list(c.get_editor_property(sv)); est = [str(q.get_editor_property('parameter_name')) for q in v]
+        for n, z in znach.items():
+            if n not in est: q = cls(); q.set_editor_property('parameter_name', n); q.set_editor_property('default_value', z); v.append(q)
+        if len(v) != len(est): c.set_editor_property(sv, v)
+    L = unreal.LinearColor; dop('vector_parameters', unreal.CollectionVectorParameter, dict(Komnata=L(0, 0, 0, 0), Prezhnyaya=L(0, 0, 0, 0), Kamera=L(.7, -.7, 1, 0), Geroy=L(0, 0, -99999, 0), Koridory=L(0, 0, 0, 0), Tsvet_dymki=L(.05, .065, .08, 1)))
+    dop('scalar_parameters', unreal.CollectionScalarParameter, dict(Vidno_blizhnie=.24, Vidno_iz_koridora=.45, Vidno_pered_geroem=.1, Vidno_verkh=.5)); EA.save_loaded_asset(c); return c
+STENY = ('Stena', 'Stena_belaya', 'Latun_okna', 'Plastik_kabinki')      # эти материалы становятся полупрозрачными
+STENY_HLSL = """float2 F = Kamera.xy; float4 K[2] = { Komnata, Prezhnyaya }; float2 o[2]; float kor[2] = { Koridory.x, Koridory.y };
+for (int i = 0; i < 2; i++) { float4 k = K[i], r = float4(k.x-P.x, k.y-P.y, P.x-k.z, P.y-k.w), u = step(-20, r)*step(r, 20)*smoothstep(.1, .35, float4(-F.x, -F.y, F.x, F.y));
+float dal = step(max(max(r.x, r.y), max(r.z, r.w)), 20)*max(max(u.x, u.y), max(u.z, u.w)); o[i] = float2(dal*(1-kor[i]), dal*kor[i]); }
+float2 a = lerp(o[1], o[0], Kamera.z);                          // x: сплошная, y: дальняя стена коридора
+float2 d = P.xy-Geroy.xy; float vper = -dot(d, F), bok = abs(d.x*F.y-d.y*F.x), pered = smoothstep(-20, 10, vper)*smoothstep(700, 500, vper)*step(abs(P.z-Geroy.z), 260);
+float splosh = lerp(1, lerp(a.x, 1-pered*smoothstep(150, 105, bok), Vokrug_geroya), Kamera.w);
+"""      # splosh: 1 обычная стена, 0 полупрозрачная. Сплошные дальние стены комнаты героя, остальные полупрозрачные. Vokrug_geroya = 1: полупрозрачно только то, что между героем и камерой
+def vhody_sten(m, y):
+    kp = lambda n, i: usel(m, unreal.MaterialExpressionCollectionParameter, -900, y+i*90, collection=steny_mpc(), parameter_name=n)
+    return dict(P=usel(m, unreal.MaterialExpressionWorldPosition, -900, y-90), Vokrug_geroya=usel(m, unreal.MaterialExpressionScalarParameter, -900, y-180, parameter_name='Vokrug_geroya', default_value=0), **{n: kp(n, i) for i, n in enumerate(('Komnata', 'Prezhnyaya', 'Kamera', 'Geroy', 'Koridory'))}), kp
+def dymka():
+    "M_Stena_dymka: ровная полупрозрачная стена поверх M_Korabl_stena, там где та спрятана. Ставится как Overlay Material. Данные компонента 0: 1 стена вдоль X, 2 вдоль Y, торцы таких кусков не рисуются"
+    m = novyy('M_Stena_dymka'); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('tangent_space_normal', False)
+    vh, kp = vhody_sten(m, 600); N = usel(m, unreal.MaterialExpressionVertexNormalWS, -900, 300); os_ = usel(m, unreal.MaterialExpressionScalarParameter, -900, 200, parameter_name='Os', default_value=0, use_custom_primitive_data=True, primitive_data_index=0)
+    o = svoy_uzel(m, STENY_HLSL+"""float3 n = abs(N); float verh = step(.5, N.z), kromka = verh*step(abs(P.z-340*floor(P.z/340)-318), 4);
+float t = lerp(Blizhnie, Iz_koridora, a.y); t = lerp(t, Pered_geroem, pered*smoothstep(110, 50, bok)*(1-Vokrug_geroya)); t = lerp(t*(1-verh), max(t, Verkh), kromka);
+t *= 1-step(.5, Os)*step(Os, 1.5)*step(.5, n.x)-step(1.5, Os)*step(.5, n.y); return saturate(t*(1-splosh));""", 1, dict(vh, N=N, Os=os_, Blizhnie=kp('Vidno_blizhnie', 6), Iz_koridora=kp('Vidno_iz_koridora', 7), Pered_geroem=kp('Vidno_pered_geroem', 8), Verkh=kp('Vidno_verkh', 9)), y=500)
+    c = svoy_uzel(m, 'float3 n = abs(N); float2 q = (n.z > .5 ? P.xy : (n.x > n.y ? float2(P.y, -P.z) : float2(P.x, -P.z)))/300; return Tsvet_dymki.rgb*(.55+1.5*Texture2DSample(T, TSampler, q).g);', 3, dict(P=vh['P'], N=N, Tsvet_dymki=kp('Tsvet_dymki', 10), T=usel(m, unreal.MaterialExpressionTextureObjectParameter, -900, 100, parameter_name='Kartinka', texture=unreal.load_asset(f'{TD}/T_Stal_C'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)), y=0)
+    assert ML.connect_material_property(o, '', P.MP_OPACITY) and ML.connect_material_property(c, '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
+    for n, v in (('Dymka', 0.), ('Dymka_kabinok', 1.)): instans(n, 'M_Stena_dymka'); i = unreal.load_asset(OLD+n); ML.set_material_instance_scalar_parameter_value(i, 'Vokrug_geroya', v); ML.update_material_instance(i); EA.save_loaded_asset(i)
+def glavnyy(imya='M_Korabl'):
+    m = novyy(imya); m.set_editor_property('tangent_space_normal', False)
     c = usel(m, unreal.MaterialExpressionCustom, -300, 0, code=HLSL, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, description='Рисунок по миру'); ins = []
     def vhod(n, e): i = unreal.CustomInput(); i.set_editor_property('input_name', n); ins.append((i, e))
     vhod('N', usel(m, unreal.MaterialExpressionVertexNormalWS, -900, -500))
@@ -55,7 +86,10 @@ def glavnyy():
     c.set_editor_property('additional_outputs', out)
     for i, e in ins: assert ML.connect_material_expressions(e, '', c, str(i.get_editor_property('input_name'))), i
     for n, p in (('return', P.MP_BASE_COLOR), ('Normal', P.MP_NORMAL), ('Rough', P.MP_ROUGHNESS), ('Met', P.MP_METALLIC), ('AO', P.MP_AMBIENT_OCCLUSION)): assert ML.connect_material_property(c, n, p), n
-    ML.recompile_material(m); EA.save_loaded_asset(m); print('M_Korabl', ML.get_statistics(m).get_editor_property('num_pixel_shader_instructions')); return m
+    if imya == 'M_Korabl_stena':
+        m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .5); o = svoy_uzel(m, STENY_HLSL+'return splosh;', 1, vhody_sten(m, 900)[0], y=900)
+        d = usel(m, unreal.MaterialExpressionMaterialFunctionCall, -150, 900); d.set_material_function(unreal.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA')); assert ML.connect_material_expressions(o, '', d, 'Alpha Threshold') or ML.connect_material_expressions(o, '', d, ''); assert ML.connect_material_property(d, '', P.MP_OPACITY_MASK)
+    ML.recompile_material(m); EA.save_loaded_asset(m); print(imya, ML.get_statistics(m).get_editor_property('num_pixel_shader_instructions')); return m
 def svetyashchiy():
     m = novyy('M_Korabl_svet'); a = usel(m, unreal.MaterialExpressionVectorParameter, -500, 0, parameter_name='Tsvet', default_value=unreal.LinearColor(1, .8, .5, 1)); b = usel(m, unreal.MaterialExpressionScalarParameter, -500, 200, parameter_name='Yarkost', default_value=6)
     x = usel(m, unreal.MaterialExpressionMultiply, -250, 50); ML.connect_material_expressions(a, '', x, 'A'); ML.connect_material_expressions(b, '', x, 'B'); ML.connect_material_property(x, '', P.MP_EMISSIVE_COLOR); ML.connect_material_property(a, '', P.MP_BASE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m); return m
@@ -209,13 +243,18 @@ d('Emal', 'Emal', 100, Sherokhovatost=.9, Tsvet=(.86, .87, .87), **CH); d('Keram
 d('Rezina_seraya', 'Emal', 100, Sherokhovatost=2, Tsvet=(.3, .3, .31), **CH); d('Voda_v_unitaze', 'Emal', 100, Sherokhovatost=.12, Tsvet=(.42, .52, .55), **CH); d('Khrom', 'Metall', 200, Iznos=0, Pyatna=0, Gryaz=0, Metallichnost=.8, Relef=.2, Sherokhovatost=.7, Tsvet=(.68, .69, .7))
 for n, c in dict(zelen=(.12, .32, .06), tomat=(.55, .05, .03), myaso=(.42, .09, .07), moloko=(.8, .82, .85), syr=(.75, .5, .12)).items(): d('Eda_'+n, 'Emal', 100, Sherokhovatost=1.3, Tsvet=c, **CH)
 NOVYE = ['Emal', 'Keramika', 'Plastik_kabinki', 'Rezina_seraya', 'Voda_v_unitaze', 'Khrom']+['Eda_'+n for n in ('zelen', 'tomat', 'myaso', 'moloko', 'syr')]
+def steny():
+    "M_Korabl_stena: та же сталь, но стены перед героем полупрозрачные. Запускать после изменений M_Korabl"
+    glavnyy('M_Korabl_stena'); dymka()
+    if not EA.does_asset_exist(OLD+'Latun_okna'): EA.duplicate_asset(OLD+'Latun', OLD+'Latun_okna')
+    for n in STENY:
+        i = unreal.load_asset(OLD+n); ML.set_material_instance_parent(i, unreal.load_asset(f'{MD}/M_Korabl_stena')); ML.set_material_instance_scalar_parameter_value(i, 'Vokrug_geroya', float(n == 'Plastik_kabinki')); ML.update_material_instance(i); EA.save_loaded_asset(i)
 def pokrasit(only=None):
-    m = unreal.load_asset(f'{MD}/M_Korabl')
     for n, (t, mas, k) in R.items():
         if only and n not in only: continue
         if n in NOVYE and not EA.does_asset_exist(OLD+n): instans(n, 'M_Korabl')
         if not EA.does_asset_exist(OLD+n): continue
-        i = unreal.load_asset(OLD+n); c = ML.get_material_instance_vector_parameter_value(i, 'Tsvet'); ML.set_material_instance_parent(i, m); ML.set_material_instance_vector_parameter_value(i, 'Tsvet', unreal.LinearColor(*k['Tsvet'], 1) if 'Tsvet' in k else c)
+        i = unreal.load_asset(OLD+n); m = unreal.load_asset(f'{MD}/M_Korabl'+('_stena' if n in STENY else '')); c = ML.get_material_instance_vector_parameter_value(i, 'Tsvet'); ML.set_material_instance_parent(i, m); ML.set_material_instance_vector_parameter_value(i, 'Tsvet', unreal.LinearColor(*k['Tsvet'], 1) if 'Tsvet' in k else c)
         for p, s in (('Kartinka', 'C'), ('Relef_kartinka', 'N'), ('Maska', 'M')): ML.set_material_instance_texture_parameter_value(i, p, unreal.load_asset(f'{TD}/T_{t}_{s}'))
         ML.set_material_instance_scalar_parameter_value(i, 'Masshtab', mas)
         for a, b in k.items():
