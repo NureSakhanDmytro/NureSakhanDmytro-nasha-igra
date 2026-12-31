@@ -48,4 +48,13 @@ for g in range(9):
     for k in range(5 if g < 8 else 3):
         (x0, y0, x1, y1) = (gx+k*24, gy-60, gx+k*24+rng.uniform(-6, 6), gy+60) if k < 4 else (gx-18, gy-34, gx+92, gy+38); d = np.hypot(x1-x0, y1-y0); p = np.clip(((xx-x0)*(x1-x0)+(yy-y0)*(y1-y0))/d**2, 0, 1); a = np.maximum(a, st(4.4-np.hypot(xx-x0-p*(x1-x0), yy-y0-p*(y1-y0)), 0, 1.6))
 zapis('Dni', np.ones((H, W, 3))*np.array(BEL), a*(1-.35*st(shum(16), .55, .9)))
+# флаги городов: рисунок рендерит Блендер, края дрожат, краска местами сухая или заштрихована фломастером
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from flagi_gorodov import FLAGI, Risovalka
+def gorod(n, imya, f, marker):
+    g = Risovalka(sc); f(g); bpy.context.view_layer.update(); sc.render.filepath = f'{OUT}/_t.png'; bpy.ops.render.render(write_still=True); g.ubrat(); i = bpy.data.images.load(f'{OUT}/_t.png'); p = np.empty(W*H*4, np.float32); i.pixels.foreach_get(p); bpy.data.images.remove(i); os.remove(f'{OUT}/_t.png'); p = p.reshape(H, W, 4)
+    dx, dy = (shum(60)-.5)*9+(shum(12)-.5)*1.5, (shum(60)-.5)*9+(shum(12)-.5)*1.5; p = p[np.clip(yy+dy, 0, H-1).astype(int), np.clip(xx+dx, 0, W-1).astype(int)]; c, a = p[..., :3]**2.2, p[..., 3]
+    if marker: u = (yy+xx*.32+(shum(120)-.5)*14) % 13; a = a*np.clip(st(np.minimum(u, 13-u), .4, 2)*.6+.55, 0, 1)
+    else: a = a*(1-.5*st(shum(5, 14)*.6+shum(60)*.4, .7, .9))
+    c = c*(.85+.3*shum(4, 16))[..., None]; t = bukvy(imya, 'segoeprb.ttf', 2, 5.4, 1.15, -1.83); c, a = slozhit(c, a, BEL, st(t, .3, .7)*.95); zapis(n, c, a)
+for q in FLAGI: gorod(*q)
 print('GOTOVO')

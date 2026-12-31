@@ -156,7 +156,7 @@ def flag_i_risunki():
         if isinstance(e, unreal.MaterialExpressionWorldPosition): e.set_editor_property('world_position_shader_offset', unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     veter = usel(m, unreal.MaterialExpressionScalarParameter, -900, 300, parameter_name='Veter', default_value=1.0)
     o = svoy_uzel(m, '''float t = View.GameTime, h = saturate(L.x/210), z = L.z/140; float por = .75+.25*sin(t*.7)+.15*sin(t*1.9+1);
-float a = pow(h, .8)*Veter*por; float f = L.x*.042-t*5.2+z*.9; float y = a*(13*sin(f)+5*sin(f*2.1+z*2.4+1)+2.2*sin(f*4.3-z*5));
+float a = pow(h, .8)*Veter*por; float f = L.x*.045-t*8.5+z*1.1; float y = a*(19*sin(f)+8*sin(f*2.1+z*2.4+1)+3*sin(f*4.3-z*5));
 return float3(-a*h*9*(1+.4*sin(f)), y+a*6*sin(t*.9), -h*h*16*(1.35-por)+a*2.5*sin(f*1.3+2));''', 3, dict(L=L, Veter=veter), y=300)
     v = usel(m, unreal.MaterialExpressionTransform, -200, 300, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD); assert ML.connect_material_expressions(o, '', v, ''); assert ML.connect_material_property(v, '', P.MP_WORLD_POSITION_OFFSET)
     W = usel(m, unreal.MaterialExpressionWorldPosition, -900, 500); K = usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 600)

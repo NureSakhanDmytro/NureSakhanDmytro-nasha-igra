@@ -115,23 +115,3 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
       (`TextBlock.SetText` (`{W}.Zagolovok` _w) (`|FormatText` "{{H}}:{{M}}" (`KismetTextLibrary.Conv_IntToText` (`KismetMathLibrary.Divide_IntInt` _min 60) false false 2 324) (`KismetTextLibrary.Conv_IntToText` (`KismetMathLibrary.Percent_IntInt` _min 60) false false 2 324)))
       (`TextBlock.SetText` (`{W}.Nadpis` _w) (`KismetTextLibrary.Conv_StringToText` (`KismetMathLibrary.SelectString` "День" "Ночь" (> (`self.Den`) 0.3)))))))
 """)
-# флаг Украины на мачте: полотнище качает ветер (M_Flag), ночью на него светит маленький прожектор
-P = KO+'BP_Flag'; b = bpnew(P, unreal.Actor)
-for c, n in ((unreal.StaticMeshComponent, 'Machta'), (unreal.StaticMeshComponent, 'Flag'), (unreal.StaticMeshComponent, 'Prozhektor'), (unreal.SpotLightComponent, 'Svet')): chast(b, c, n)
-for a in (('Sutki', 'Actor Object Reference', 'BP_Sutki уровня, по нему видно, ночь или день'), ('M_lampa', 'MaterialInstanceDynamic Object Reference', 'Стекло прожектора'), ('Gorit', 'r', '0 погашен, 1 горит')): var(b, *a)
-var(b, 'Sila', 'r', 'Сила прожектора ночью, канделы', True); B.compile_blueprint(b); unreal.get_default_object(gen(P)).set_editor_property('Sila', 170.0)
-for n, mesh, p, r, tv in (('Machta', 'Flagshtok', V(0, 0, 0), 0, 1), ('Flag', 'Flag_ukrainy', V(5, 0, 264), 0, 0), ('Prozhektor', 'Prozhektor', V(105, 250, 0), 180, 0)):
-    k = shablon(b, n); [k.set_editor_property(q, w) for q, w in dict(static_mesh=unreal.load_asset(MOD+mesh), relative_location=p, relative_rotation=Rot(0, 0, r), can_ever_affect_navigation=bool(tv)).items()]; k.set_collision_profile_name('BlockAll' if tv else 'NoCollision')
-k = shablon(b, 'Svet'); [k.set_editor_property(q, w) for q, w in dict(relative_location=V(105, 236, 46), relative_rotation=Rot(0, 50, -90), intensity_units=unreal.LightUnits.CANDELAS, intensity=0, use_temperature=True, temperature=4300, attenuation_radius=700, inner_cone_angle=13, outer_cone_angle=24, source_radius=8, cast_shadows=True, volumetric_scattering_intensity=1.5, mobility=unreal.ComponentMobility.MOVABLE).items()]
-zapisat(P, f"""(event `self.ReceiveBeginPlay`
-  (set `self.Sutki` (`GameplayStatics.GetActorOfClass` "{KO}BP_Sutki.BP_Sutki_C"))
-  (set `self.M_lampa` (`PrimitiveComponent.CreateDynamicMaterialInstance` (`self.Prozhektor`) (`PrimitiveComponent.GetMaterialIndex` (`self.Prozhektor`) "Lampa_prozhektora") null "None")))
-
-(event `self.ReceiveTick` (params (DeltaSeconds))
-  (bind (_s _ok) (cast `{KO}BP_Sutki` (`self.Sutki`) :!pure true))
-  (if _ok
-    (set `self.Gorit` (`KismetMathLibrary.FInterpTo` (`self.Gorit`) (`KismetMathLibrary.SelectFloat` 1.0 0.0 (< (`{KO}BP_Sutki.Den` _s) 0.35)) DeltaSeconds 2.0))
-    (`LightComponent.SetIntensity` (`self.Svet`) (* (`self.Sila`) (`self.Gorit`)))
-    (`SceneComponent.SetVisibility` (`self.Svet`) (> (`self.Gorit`) 0.01) false)
-    (`MaterialInstanceDynamic.SetScalarParameterValue` (`self.M_lampa`) "Yarkost" (* 18.0 (`self.Gorit`)))))
-""")

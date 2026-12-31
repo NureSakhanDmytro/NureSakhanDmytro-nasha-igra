@@ -322,6 +322,12 @@ def _(g):
     for x in (-15, 15): g.box(x-1.5, x+1.5, -4, 4, 4, 38, 'Bort_temnyy', .5)
     g.box(-15, 15, -4, 4, 3, 7, 'Bort_temnyy', .5); t = bmesh.new(); bmesh.ops.create_cone(t, cap_ends=True, segments=28, radius1=9, radius2=13, depth=24); R = Matrix.Translation(a) @ Matrix.Rotation(math.radians(-90+50), 4, 'X'); g.join(t, R, 'Metall', True)
     t = bmesh.new(); bmesh.ops.create_cone(t, cap_ends=True, segments=28, radius1=11.4, radius2=11.4, depth=1); g.join(t, R @ Matrix.Translation((0, 0, 12.2)), 'Lampa_prozhektora', True)
+@item('Fonar')            # палубный фонарь на стойке, плафон смотрит вниз и чуть вперёд, вдоль +X
+def _(g):
+    g.cyl((0, 0, 0), (0, 0, 3), 15, 'Bort_temnyy', n=20); g.cyl((0, 0, 0), (0, 0, 215), 4.2, 'Belyy', 3.2, n=16); g.pipe([(0, 0, 214), (4, 0, 228), (16, 0, 237), (32, 0, 238), (42, 0, 232)], 2.6, 'Belyy', 10); g.box(-7, 5, -6, 6, 92, 116, 'Metall', 1.5)
+    R = Matrix.Translation((46, 0, 224)) @ Matrix.Rotation(math.radians(-14), 4, 'Y'); t = bmesh.new(); bmesh.ops.create_cone(t, cap_ends=False, segments=28, radius1=19, radius2=6, depth=16); g.join(t, R, 'Bort_temnyy', True); t = bmesh.new(); bmesh.ops.create_cone(t, cap_ends=True, segments=28, radius1=6.5, radius2=5, depth=7); g.join(t, R @ Matrix.Translation((0, 0, 10)), 'Bort_temnyy', True)
+    t = bmesh.new(); bmesh.ops.create_uvsphere(t, u_segments=18, v_segments=12, radius=9); g.join(t, R @ Matrix.Translation((0, 0, -4)), 'Lampa_prozhektora', True)
+    for k in range(4): a = math.tau*k/4+.4; g.pipe([tuple(R @ Vector((17*math.cos(a), 17*math.sin(a), -7))), tuple(R @ Vector((11*math.cos(a), 11*math.sin(a), -15))), tuple(R @ Vector((0, 0, -17)))], .8, 'Metall', 6)
 @item('Risunok')         # рисунок краской на стене 100x50, лицом к +Y. Картинку берёт материал M_Risunok
 def _(g):
     v = [g.bm.verts.new(p) for p in ((-50, 0, 0), (50, 0, 0), (50, 0, 50), (-50, 0, 50))]; g.face(v[::-1], 'Risunok')
