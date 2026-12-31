@@ -564,9 +564,27 @@ def _(g):
     n, m = 40, 10; rr = [[g.bm.verts.new(((13+137*j/m)*math.cos(math.tau*i/n), (13+137*j/m)*math.sin(math.tau*i/n), -2-270*j/m)) for i in range(n)] for j in range(m+1)]
     for j in range(m):
         for i in range(n): k = (i+1) % n; g.face([rr[j][i], rr[j+1][i], rr[j+1][k], rr[j][k]], 'Luch', True)
-@item('Illyuminator')   # иллюминатор изнутри каюты, стена в Y=0, смотрит в +Y
+@item('Stena_okno')     # кусок стены 100x238 с круглым окном насквозь, стена в Y -8..8, центр окна на высоте 92
 def _(g):
-    g.cyl((0, 0, 0), (0, 5, 0), 27, 'Latun', n=28); g.cyl((0, 3, 0), (0, 6, 0), 20, 'Okno', n=28)
-    for k in range(8): a = math.tau*k/8; g.cyl((23.5*math.cos(a), 4, 23.5*math.sin(a)), (23.5*math.cos(a), 6.5, 23.5*math.sin(a)), 1.7, 'Metall', n=8)
+    R, c = 33, 92; U = sorted([math.tau*k/48 for k in range(48)]+[math.atan2(b, a) % math.tau for a, b in ((50, 146), (-50, 146), (-50, -92), (50, -92))]); n = len(U)   # углы куска входят в веер, поэтому щелей нет
+    def kr(r, y): return [g.bm.verts.new((r*math.cos(u), y, c+r*math.sin(u))) for u in U]
+    def ram(y):
+        o = []
+        for u in U: a, b = math.cos(u), math.sin(u); t = min(50/abs(a) if abs(a) > 1e-6 else 1e9, (146 if b > 0 else c)/abs(b) if abs(b) > 1e-6 else 1e9); o.append(g.bm.verts.new((a*t, y, c+b*t)))
+        return o
+    v, z = kr(R, 8), kr(R, -8); V1, Z1 = ram(8), ram(-8)
+    for k in range(n):
+        m = (k+1) % n; g.face([V1[k], V1[m], v[m], v[k]], 'Stena'); g.face([Z1[m], Z1[k], z[k], z[m]], 'Stena'); g.face([v[k], v[m], z[m], z[k]], 'Stena', True)
+    g.box(-50, 50, -8, 8, 236, 238, 'Stena')
+    a = [kr(R+7, 11), kr(R-2, 11), kr(R-2, -9), kr(R+7, 7.5)]
+    for q, w in ((a[1], a[0]), (a[2], a[1]), (a[0], a[3])):
+        for k in range(n): m = (k+1) % n; g.face([q[k], q[m], w[m], w[k]], 'Latun', True)
+    for k in range(8): b = math.tau*k/8; g.cyl(((R+3)*math.cos(b), 9, c+(R+3)*math.sin(b)), ((R+3)*math.cos(b), 13, c+(R+3)*math.sin(b)), 1.8, 'Metall', n=8)
+    g.face(kr(R-2, 0), 'Steklo_okna')
+@item('Luch_okna')      # свет из окна: столб вдоль +X
+def _(g):
+    n, m = 32, 8; rr = [[g.bm.verts.new((300*j/m, (29+22*j/m)*math.cos(math.tau*i/n), (29+22*j/m)*math.sin(math.tau*i/n))) for i in range(n)] for j in range(m+1)]
+    for j in range(m):
+        for i in range(n): k = (i+1) % n; g.face([rr[j][i], rr[j+1][i], rr[j+1][k], rr[j][k]], 'Luch_okna', True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'korabl.blend'))
 print('GOTOVO')

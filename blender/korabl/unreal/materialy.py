@@ -90,8 +90,8 @@ def osobye():
         for k, x in enumerate(m.static_materials):
             if x.material_interface and x.material_interface.get_name() == 'MI_Korabl_Steklo': m.set_material(k, ok)
         EA.save_loaded_asset(m)
-def luch_i_temnota():
-    "M_Luch: видимый столб света под лампой с пылью. M_Temnota: тьма над комнатами, где героя нет, Zakryto 0..1"
+def luch():
+    "M_Luch: видимый столб света под лампой с пылью."
     def prozrachnyy(n, blend): m = novyy(n); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', blend); return m
     m = prozrachnyy('M_Luch', unreal.BlendMode.BLEND_ADDITIVE); vh = dict(Tsvet=usel(m, unreal.MaterialExpressionVectorParameter, -900, 0, parameter_name='Tsvet', default_value=unreal.LinearColor(1, .62, .3, 1)), Yarkost=usel(m, unreal.MaterialExpressionScalarParameter, -900, 200, parameter_name='Yarkost', default_value=.1),
         N=usel(m, unreal.MaterialExpressionVertexNormalWS, -900, 300), V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 400), P=usel(m, unreal.MaterialExpressionWorldPosition, -900, 500), O=usel(m, unreal.MaterialExpressionObjectPositionWS, -900, 600), T=usel(m, unreal.MaterialExpressionTextureObjectParameter, -900, 700, parameter_name='Dym', texture=unreal.load_asset(f'{TD}/T_Pyatna_M'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS))
@@ -106,8 +106,39 @@ return Tsvet*Yarkost*kr*dal*(.45+.75*d1*(.5+d2)+pyl*2.2);'''); ins = []
     c.set_editor_property('inputs', ins)
     for k, e in vh.items(): assert ML.connect_material_expressions(e, '', c, k), k
     ML.connect_material_property(c, '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
-    m = prozrachnyy('M_Temnota', unreal.BlendMode.BLEND_TRANSLUCENT); ML.connect_material_property(usel(m, unreal.MaterialExpressionConstant3Vector, -400, 0, constant=unreal.LinearColor(.0022, .003, .0045, 1)), '', P.MP_EMISSIVE_COLOR); ML.connect_material_property(usel(m, unreal.MaterialExpressionScalarParameter, -400, 200, parameter_name='Zakryto', default_value=0), '', P.MP_OPACITY); ML.recompile_material(m); EA.save_loaded_asset(m)
-    p = OLD+'Luch'; i = unreal.load_asset(p) if EA.does_asset_exist(p) else AT.create_asset('MI_Korabl_Luch', OLD.rsplit('/', 1)[0], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(i, unreal.load_asset(f'{MD}/M_Luch')); EA.save_loaded_asset(i)
+    for n, r in (('Luch', 'M_Luch'),): instans(n, r)
+def instans(n, r):
+    p = OLD+n; i = unreal.load_asset(p) if EA.does_asset_exist(p) else AT.create_asset('MI_Korabl_'+n, OLD.rsplit('/', 1)[0], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(i, unreal.load_asset(f'{MD}/{r}')); EA.save_loaded_asset(i)
+def svoy_uzel(m, code, tip, vh, x=-400, y=0):
+    c = usel(m, unreal.MaterialExpressionCustom, x, y, code=code, output_type=getattr(unreal.CustomMaterialOutputType, f'CMOT_FLOAT{tip}')); ins = []
+    for k in vh: i = unreal.CustomInput(); i.set_editor_property('input_name', k); ins.append(i)
+    c.set_editor_property('inputs', ins)
+    for k, e in vh.items(): assert ML.connect_material_expressions(e, '', c, k), k
+    return c
+def mestnoe(m, y):
+    "Точка в координатах самой модели"
+    t = usel(m, unreal.MaterialExpressionTransformPosition, -700, y, transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL); assert ML.connect_material_expressions(usel(m, unreal.MaterialExpressionWorldPosition, -900, y), '', t, ''); return t
+def okna_i_kryshi():
+    "M_Krysha: перекрытие над закрытой комнатой, в нём остаётся просвет там, куда герой видит через дверь. M_Steklo_okna: прозрачное окно. M_Luch_okna: свет из окна"
+    sc = lambda m, n, v, y: usel(m, unreal.MaterialExpressionScalarParameter, -900, y, parameter_name=n, default_value=v); ve = lambda m, n, v, y: usel(m, unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=n, default_value=unreal.LinearColor(*v))
+    tx = lambda m, n, st, y: usel(m, unreal.MaterialExpressionTextureObjectParameter, -900, y, parameter_name=n, texture=unreal.load_asset(f'{TD}/T_{n}'), sampler_type=getattr(unreal.MaterialSamplerType, 'SAMPLERTYPE_'+st))
+    m = novyy('M_Krysha'); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('tangent_space_normal', False); w = usel(m, unreal.MaterialExpressionWorldPosition, -900, -600); g = usel(m, unreal.MaterialExpressionVertexNormalWS, -900, -500)
+    c = svoy_uzel(m, '''float2 q = P.xy/300; float3 a = Texture2DSample(TC, TCSampler, q).rgb/.4; float2 s = abs(frac(P.xy/100)-.5)*100; float shov = smoothstep(48.2, 49.4, max(s.x, s.y)); return a*Tsvet*(1-.5*shov);''', 3, dict(P=w, TC=tx(m, 'Beton_C', 'COLOR', -300), Tsvet=ve(m, 'Tsvet', (.62, .6, .56, 1), -100)))
+    n = svoy_uzel(m, 'float2 a = Texture2DSample(TN, TNSampler, P.xy/300).xy*2-1; return N.z > .5 ? normalize(float3(a, 1)) : N;', 3, dict(P=w, N=g, TN=tx(m, 'Beton_N', 'NORMAL', -200)), y=200)
+    o = svoy_uzel(m, '''float2 p = (P-V*((P.z-Pol)/max(V.z, .05))).xy, h = Geroy.xy; bool vx = Dver.z < .5;       // точка пола под этой точкой крыши
+float d0 = vx ? Dver.y-h.y : Dver.x-h.x, d1 = vx ? p.y-h.y : p.x-h.x, k = d0/(abs(d1) < 1 ? 1 : d1); float2 x = h+(p-h)*k; float o = abs(vx ? x.x-Dver.x : x.y-Dver.y);
+float vid = (k > 0 && k < 1) ? smoothstep(76, 44, o)*smoothstep(620, 420, distance(p, h)) : 0; return saturate(Zakryto*(1-vid*Vzglyad));''', 1, dict(P=w, V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 0), Pol=sc(m, 'Pol', 0, 100), Geroy=ve(m, 'Geroy', (0, 0, 0, 0), 200), Dver=ve(m, 'Dver', (0, 0, 0, 0), 400), Zakryto=sc(m, 'Zakryto', 0, 600), Vzglyad=sc(m, 'Vzglyad', 0, 700)), y=400)
+    d = usel(m, unreal.MaterialExpressionMaterialFunctionCall, -150, 400); d.set_material_function(unreal.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA')); assert ML.connect_material_expressions(o, '', d, 'Alpha Threshold') or ML.connect_material_expressions(o, '', d, '')
+    for e, q in ((c, P.MP_BASE_COLOR), (n, P.MP_NORMAL), (usel(m, unreal.MaterialExpressionConstant, -150, 600, r=.85), P.MP_ROUGHNESS), (d, P.MP_OPACITY_MASK)): assert ML.connect_material_property(e, '', q), q
+    m.set_editor_property('opacity_mask_clip_value', .5); ML.recompile_material(m); EA.save_loaded_asset(m)
+    def pr(n, blend): m = novyy(n); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', blend); m.set_editor_property('two_sided', True); return m
+    m = pr('M_Steklo_okna', unreal.BlendMode.BLEND_TRANSLUCENT); L = mestnoe(m, 0); t = tx(m, 'Iney_M', 'MASKS', 200)
+    o = svoy_uzel(m, 'float2 q = float2(L.x, L.z-92); float r = length(q)/31; float i = Texture2DSample(T, TSampler, q/90+.3).r; float kr = smoothstep(.78, 1.05, r+(i-.5)*.3); float blik = smoothstep(.09, .02, abs(dot(q/31, float2(.7, .7))-.28))*.1; return saturate(.015+kr*(.15+.4*i)+blik*.6);', 1, dict(L=L, T=t))
+    assert ML.connect_material_property(o, '', P.MP_OPACITY); ML.connect_material_property(usel(m, unreal.MaterialExpressionConstant3Vector, -400, 300, constant=unreal.LinearColor(.34, .43, .5, 1)), '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
+    m = pr('M_Luch_okna', unreal.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', False); L = mestnoe(m, 0)
+    o = svoy_uzel(m, '''float h = saturate(L.x/300), t = View.GameTime; float kr = pow(saturate(abs(dot(normalize(N), normalize(V)))), 1.5); float d = Texture2DSample(T, TSampler, float2(L.x/500-t*.008, dot(P, float3(.5, .5, .7))/260)).r; return Tsvet*Yarkost*kr*pow(1-h, 1.2)*smoothstep(.05, .22, h)*(.4+.9*d);''', 3, dict(L=L, P=usel(m, unreal.MaterialExpressionWorldPosition, -900, 100), N=usel(m, unreal.MaterialExpressionVertexNormalWS, -900, 200), V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 300), T=tx(m, 'Pyatna_M', 'MASKS', 400), Tsvet=ve(m, 'Tsvet', (.5, .74, 1, 1), 500), Yarkost=sc(m, 'Yarkost', .2, 700)))
+    assert ML.connect_material_property(o, '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
+    instans('Steklo_okna', 'M_Steklo_okna'); instans('Luch_okna', 'M_Luch_okna')
 # имя материала: картинка, сторона картинки в см, числа. Цвет (Tsvet) остаётся прежним, если не написан здесь
 R = {}
 def d(names, t, mas, **k):
@@ -120,7 +151,7 @@ d('Mashinnoe Generatornaya Nasosnaya', 'Rifl', 240, Metallichnost=.35, Pyatna=.4
 d('Stena', 'Beton', 300, Pyatna=.15, Gryaz=.3, Relef=1.3); d('Belyy', 'Kraska', 300, Iznos=.1, Pyatna=.12, Gryaz=.25)
 d('Lestnitsa', 'Rifl', 240, Metallichnost=.35, Iznos=.1)
 d('Korpus Korpus_seryy Korpus_krasnyy', 'Obshivka', 400, Pyatna=.35, Gryaz=.6, Relef=1.4); d('Bort_temnyy Paluba', 'Kraska', 300, Iznos=.2, Pyatna=.35, Gryaz=.8)
-d('Tryum', 'Kraska', 300, Iznos=.14, Pyatna=.35, Gryaz=.8)
+d('Tryum', 'Beton', 300, Pyatna=.2, Gryaz=.4, Tsvet=(.36, .35, .33))
 d('Zelenyy Zheltyy Perila Oranzhevyy Metall_goluboy Truba_krasnaya Truba_sinyaya Akcent Gruz', 'Kraska', 150, Iznos=.17, Pyatna=.2, Gryaz=.4, Relef=.6, Sherokhovatost=.9)
 d('Chernyy Yakor', 'Kraska', 150, Iznos=.2, Relef=.6)
 d('Nerzhaveyka', 'Metall', 200, Metallichnost=.5, Pyatna=.05, Gryaz=.1, Relef=.3, Sherokhovatost=.8, Tsvet=(.62, .63, .64)); d('Metall', 'Metall', 200, Metallichnost=.45, Pyatna=.15, Gryaz=.3, Relef=.6); d('Bronza Latun Mednyy', 'Metall', 200, Metallichnost=.6, Pyatna=.15, Gryaz=.3, Relef=.6, Sherokhovatost=.9)
