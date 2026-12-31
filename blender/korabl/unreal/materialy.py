@@ -74,20 +74,8 @@ float3 i = Texture2DSample(TI, TISampler, uv).rgb; float k = saturate(i.r*1.6+(i
     for i, e in ins: assert ML.connect_material_expressions(e, '', c, str(i.get_editor_property('input_name'))), i
     for n, p in (('return', P.MP_BASE_COLOR), ('Svet', P.MP_EMISSIVE_COLOR), ('Rough', P.MP_ROUGHNESS)): assert ML.connect_material_property(c, n, p), n
     ML.recompile_material(m); EA.save_loaded_asset(m)
-def more():
-    "Море: две волны навстречу друг другу, холодное и блестящее"
-    m = novyy('M_Korabl_more'); m.set_editor_property('tangent_space_normal', False)
-    c = usel(m, unreal.MaterialExpressionCustom, -300, 0, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, code="""float2 W = LWCToFloat(GetWorldPosition(Parameters)).xy; float t = View.GameTime*Skorost; float2 a = Texture2DSample(TV, TVSampler, W/900+t*float2(.021, .009)).xy*2-1, b = Texture2DSample(TV, TVSampler, W.yx/1730-t*float2(.008, .013)).xy*2-1, e = Texture2DSample(TV, TVSampler, W/3900+t*float2(.004, -.003)).xy*2-1;
-float2 n = (a+b.yx*1.2+e*.5)*Sila; Normal = normalize(float3(n, 1)); float g = saturate(dot(a+b.yx, float2(.6, .5))*.9+.3); return lerp(Tsvet, Tsvet_greben, g*g);"""); ins = []
-    def vhod(n, e): i = unreal.CustomInput(); i.set_editor_property('input_name', n); ins.append((i, e))
-    vhod('TV', usel(m, unreal.MaterialExpressionTextureObjectParameter, -800, -150, parameter_name='Volny', texture=unreal.load_asset(f'{TD}/T_Volny_N'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL))
-    vhod('Tsvet', usel(m, unreal.MaterialExpressionVectorParameter, -800, 50, parameter_name='Tsvet', default_value=unreal.LinearColor(.01, .035, .055, 1))); vhod('Tsvet_greben', usel(m, unreal.MaterialExpressionVectorParameter, -800, 250, parameter_name='Tsvet_greben', default_value=unreal.LinearColor(.045, .085, .1, 1)))
-    vhod('Sila', usel(m, unreal.MaterialExpressionScalarParameter, -800, 450, parameter_name='Sila', default_value=.5)); vhod('Skorost', usel(m, unreal.MaterialExpressionScalarParameter, -800, 550, parameter_name='Skorost', default_value=1))
-    c.set_editor_property('inputs', [i for i, _ in ins]); o = unreal.CustomOutput(); o.set_editor_property('output_name', 'Normal'); o.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT3); c.set_editor_property('additional_outputs', [o])
-    for i, e in ins: assert ML.connect_material_expressions(e, '', c, str(i.get_editor_property('input_name'))), i
-    r = usel(m, unreal.MaterialExpressionConstant, -300, 300, r=.16); ML.connect_material_property(c, 'return', P.MP_BASE_COLOR); ML.connect_material_property(c, 'Normal', P.MP_NORMAL); ML.connect_material_property(r, '', P.MP_ROUGHNESS); ML.recompile_material(m); EA.save_loaded_asset(m)
 def osobye():
-    "Стекло, окна, экраны, лампы и море"
+    "Стекло, окна, экраны и лампы"
     def inst(n, parent, vec={}, num={}):
         p = OLD+n
         i = unreal.load_asset(p) if EA.does_asset_exist(p) else AT.create_asset('MI_Korabl_'+n, OLD.rsplit('/', 1)[0], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
@@ -95,25 +83,43 @@ def osobye():
         for a, b in vec.items(): ML.set_material_instance_vector_parameter_value(i, a, unreal.LinearColor(*b, 1))
         for a, b in num.items(): ML.set_material_instance_scalar_parameter_value(i, a, b)
         ML.update_material_instance(i); EA.save_loaded_asset(i); return i
-    inst('Steklo', 'M_Korabl_steklo', num=dict(Iney=.25)); ok = inst('Okno', 'M_Korabl_steklo', dict(Tsvet=(.02, .04, .06)), dict(Yarkost=.42, Iney=1)); inst('More', 'M_Korabl_more', dict(Tsvet=(.012, .028, .038)))
+    inst('Steklo', 'M_Korabl_steklo', num=dict(Iney=.25)); ok = inst('Okno', 'M_Korabl_steklo', dict(Tsvet=(.02, .04, .06)), dict(Yarkost=.42, Iney=1))
     inst('Lampa', 'M_Korabl_svet', dict(Tsvet=(1, .62, .28)), dict(Yarkost=9)); inst('Lampa_zel', 'M_Korabl_svet', dict(Tsvet=(.15, 1, .3)), dict(Yarkost=5)); inst('Ekran', 'M_Korabl_svet', num=dict(Yarkost=1.1))
     for s in ('Nadstroyka_niz', 'Nadstroyka_verkh', 'Rubka_niz', 'Rubka_verkh'):
         m = unreal.load_asset('/Game/NashaIgra/Korabl/Modeli/SM_'+s)
         for k, x in enumerate(m.static_materials):
             if x.material_interface and x.material_interface.get_name() == 'MI_Korabl_Steklo': m.set_material(k, ok)
         EA.save_loaded_asset(m)
+def luch_i_temnota():
+    "M_Luch: видимый столб света под лампой с пылью. M_Temnota: тьма над комнатами, где героя нет, Zakryto 0..1"
+    def prozrachnyy(n, blend): m = novyy(n); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', blend); return m
+    m = prozrachnyy('M_Luch', unreal.BlendMode.BLEND_ADDITIVE); vh = dict(Tsvet=usel(m, unreal.MaterialExpressionVectorParameter, -900, 0, parameter_name='Tsvet', default_value=unreal.LinearColor(1, .62, .3, 1)), Yarkost=usel(m, unreal.MaterialExpressionScalarParameter, -900, 200, parameter_name='Yarkost', default_value=.1),
+        N=usel(m, unreal.MaterialExpressionVertexNormalWS, -900, 300), V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 400), P=usel(m, unreal.MaterialExpressionWorldPosition, -900, 500), O=usel(m, unreal.MaterialExpressionObjectPositionWS, -900, 600), T=usel(m, unreal.MaterialExpressionTextureObjectParameter, -900, 700, parameter_name='Dym', texture=unreal.load_asset(f'{TD}/T_Pyatna_M'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS))
+    c = usel(m, unreal.MaterialExpressionCustom, -400, 0, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, code='''
+float t = View.GameTime, h = saturate((O.z+124-P.z)/272); float3 n = normalize(N), v = normalize(V); float2 g = normalize(n.xy+1e-4), w = normalize(v.xy+1e-4);
+float kr = pow(abs(dot(g, w)), 1.7), dal = pow(1-h, 1.35)*smoothstep(0, .05, h);
+float2 q = float2(dot(P.xy, float2(-w.y, w.x)), P.z);
+float d1 = Texture2DSample(T, TSampler, q/420+t*float2(.006, -.009)).r, d2 = Texture2DSample(T, TSampler, q/170-t*float2(.013, .007)).b;
+float2 z = q/9+float2(t*.22, t*.16+sin(t*.3)); float2 i = floor(z), f = frac(z)-.5; float r = frac(sin(dot(i, float2(127.1, 311.7)))*43758.5); float pyl = smoothstep(.13, .02, length(f-float2(r-.5, frac(r*17)-.5)*.6))*step(.9, r)*(.5+.5*sin(t*1.3+r*80));
+return Tsvet*Yarkost*kr*dal*(.45+.75*d1*(.5+d2)+pyl*2.2);'''); ins = []
+    for k in vh: i = unreal.CustomInput(); i.set_editor_property('input_name', k); ins.append(i)
+    c.set_editor_property('inputs', ins)
+    for k, e in vh.items(): assert ML.connect_material_expressions(e, '', c, k), k
+    ML.connect_material_property(c, '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
+    m = prozrachnyy('M_Temnota', unreal.BlendMode.BLEND_TRANSLUCENT); ML.connect_material_property(usel(m, unreal.MaterialExpressionConstant3Vector, -400, 0, constant=unreal.LinearColor(.0022, .003, .0045, 1)), '', P.MP_EMISSIVE_COLOR); ML.connect_material_property(usel(m, unreal.MaterialExpressionScalarParameter, -400, 200, parameter_name='Zakryto', default_value=0), '', P.MP_OPACITY); ML.recompile_material(m); EA.save_loaded_asset(m)
+    p = OLD+'Luch'; i = unreal.load_asset(p) if EA.does_asset_exist(p) else AT.create_asset('MI_Korabl_Luch', OLD.rsplit('/', 1)[0], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(i, unreal.load_asset(f'{MD}/M_Luch')); EA.save_loaded_asset(i)
 # имя материала: картинка, сторона картинки в см, числа. Цвет (Tsvet) остаётся прежним, если не написан здесь
 R = {}
 def d(names, t, mas, **k):
     for n in names.split(): R[n] = (t, mas, k)
 d('Derevo Derevo_svet', 'Derevo', 160, Vdol=1, Sherokhovatost=1.05, Iznos=.1, Tsvet_pod=(.36, .24, .14), Metall_pod=0)
 d('Paluba_dosk', 'Paluba', 400, Vlazhnost=.42, Pyatna=.5, Relef=1.2)
-d('Kayuta', 'Linoleum', 300, Pyatna=.12, Gryaz=.2, Tsvet=(.5, .3, .15)); d('Koridor Sklad Mostik', 'Linoleum', 300, Pyatna=.25, Gryaz=.6)
+d('Kayuta', 'Linoleum', 300, Pyatna=.12, Gryaz=.2, Tsvet=(.5, .3, .15)); d('Koridor Sklad', 'Beton', 300, Pyatna=.25, Gryaz=.45, Relef=1.3); d('Mostik', 'Linoleum', 300, Pyatna=.2, Gryaz=.4)
 d('Medpunkt Stolovaya', 'Plitka', 200, Pyatna=.15, Gryaz=.3)
 d('Mashinnoe Generatornaya Nasosnaya', 'Rifl', 240, Metallichnost=.35, Pyatna=.4, Gryaz=.9, Relef=1.2)
-d('Stena', 'Panel', 200, Iznos=.08, Pyatna=.12, Gryaz=.35); d('Belyy', 'Kraska', 300, Iznos=.1, Pyatna=.12, Gryaz=.25)
+d('Stena', 'Beton', 300, Pyatna=.15, Gryaz=.3, Relef=1.3); d('Belyy', 'Kraska', 300, Iznos=.1, Pyatna=.12, Gryaz=.25)
 d('Lestnitsa', 'Rifl', 240, Metallichnost=.35, Iznos=.1)
-d('Korpus Korpus_seryy Korpus_krasnyy Bort_temnyy Paluba', 'Kraska', 300, Iznos=.2, Pyatna=.35, Gryaz=.8)
+d('Korpus Korpus_seryy Korpus_krasnyy', 'Obshivka', 400, Pyatna=.35, Gryaz=.6, Relef=1.4); d('Bort_temnyy Paluba', 'Kraska', 300, Iznos=.2, Pyatna=.35, Gryaz=.8)
 d('Tryum', 'Kraska', 300, Iznos=.14, Pyatna=.35, Gryaz=.8)
 d('Zelenyy Zheltyy Perila Oranzhevyy Metall_goluboy Truba_krasnaya Truba_sinyaya Akcent Gruz', 'Kraska', 150, Iznos=.17, Pyatna=.2, Gryaz=.4, Relef=.6, Sherokhovatost=.9)
 d('Chernyy Yakor', 'Kraska', 150, Iznos=.2, Relef=.6)

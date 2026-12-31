@@ -18,6 +18,7 @@ blender/korabl/fbx/
 # Картинки текстур, их заново рисует blender/korabl/tekstury.py
 blender/korabl/tekstury/
 blender/volna/fbx/
+blender/more/fbx/
 blender/chayki/fbx/
 blender/personazh/*/fbx/
 # Основа тел с blender.org, скачивается отдельно

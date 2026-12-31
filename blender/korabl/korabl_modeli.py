@@ -557,5 +557,16 @@ def _(g):
         a = math.radians(120*k+60); g.cyl((0, 0, 62), (34*math.cos(a), 34*math.sin(a), 0), 1.8, 'Zheltyy', n=8)
     g.cyl((0, 0, 50), (0, 0, 128), 2, 'Metall', n=10); g.box(-7, 7, -20, 20, 118, 146, 'Zheltyy', 2); g.box(6, 9, -17, 17, 121, 143, 'Lampa', 1); g.pipe([(-3, -20, 132), (-3, -24, 150), (-3, 24, 150), (-3, 20, 132)], 1.2, 'Chernyy')
     g.pipe([(-6, 0, 120), (-22, 6, 40), (-46, 10, 2), (-90, -14, 1.5)], 1, 'Chernyy', 6)
+@item('Lampa_potolok')  # плафон на потолке каюты и луч под ним. Ноль там, где стоит источник света
+def _(g):
+    g.cyl((0, 0, 18), (0, 0, 24), 7, 'Bort_temnyy', n=16); g.cyl((0, 0, 8), (0, 0, 20), 1.6, 'Metall', n=8); g.cyl((0, 0, 9), (0, 0, 3), 5, 'Bort_temnyy', 13, n=20); g.ball((0, 0, 1), (9, 9, 7), 'Lampa', 16, 10)
+    for k in range(4): a = math.tau*k/4; g.pipe([(12*math.cos(a), 12*math.sin(a), 3), (10*math.cos(a), 10*math.sin(a), -6), (0, 0, -10)], .6, 'Bort_temnyy', 5)
+    n, m = 40, 10; rr = [[g.bm.verts.new(((13+137*j/m)*math.cos(math.tau*i/n), (13+137*j/m)*math.sin(math.tau*i/n), -2-270*j/m)) for i in range(n)] for j in range(m+1)]
+    for j in range(m):
+        for i in range(n): k = (i+1) % n; g.face([rr[j][i], rr[j+1][i], rr[j+1][k], rr[j][k]], 'Luch', True)
+@item('Illyuminator')   # иллюминатор изнутри каюты, стена в Y=0, смотрит в +Y
+def _(g):
+    g.cyl((0, 0, 0), (0, 5, 0), 27, 'Latun', n=28); g.cyl((0, 3, 0), (0, 6, 0), 20, 'Okno', n=28)
+    for k in range(8): a = math.tau*k/8; g.cyl((23.5*math.cos(a), 4, 23.5*math.sin(a)), (23.5*math.cos(a), 6.5, 23.5*math.sin(a)), 1.7, 'Metall', n=8)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'korabl.blend'))
 print('GOTOVO')

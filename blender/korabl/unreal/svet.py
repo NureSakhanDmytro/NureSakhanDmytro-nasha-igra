@@ -17,7 +17,8 @@ for a in SM:
     if abs(a.get_actor_location().y) < 5000 and any(t in tags(a) for t in ('Yarus_2', 'Yarus_3', 'Nadstroyka_verkh', 'Rubka_verkh')) and ('_verkh' in l or l.startswith(('Pol_', 'Paluba', 'Potolok', 'Nadstroyka', 'Rubka'))) and 'shvy' not in l: c.set_editor_property('cast_hidden_shadow', True); n += 1
 print('zakryvayut svet', n)
 # лампы у трапов и на камбузе, которых не хватало
-for l, p, t in (('Lampa_120', (-430, -180, -40), 'Yarus_2'), ('Lampa_121', (-180, -330, -40), 'Yarus_2'), ('Lampa_122', (-430, -180, -380), None), ('Lampa_123', (-1950, 0, -380), None), ('Lampa_124', (-1750, -380, -380), None)):
+for l, p, t in (('Lampa_120', (-430, -180, -40), 'Yarus_2'), ('Lampa_121', (-180, -330, -40), 'Yarus_2'), ('Lampa_122', (-430, -180, -380), None), ('Lampa_123', (-1950, 0, -380), None), ('Lampa_124', (-1750, -380, -380), None),
+                ('Lampa_125', (-1930, 0, -40), 'Yarus_2'), ('Lampa_126', (-1030, 0, -40), 'Yarus_2'), ('Lampa_127', (-540, 0, -40), 'Yarus_2'), ('Lampa_128', (90, 0, -40), 'Yarus_2'), ('Lampa_129', (1100, 0, -40), 'Yarus_2'), ('Lampa_130', (-560, 0, -380), None)):
     a = N.get(l) or AS.spawn_actor_from_class(unreal.SpotLight, V(*p), Rot(0, -90, 0)); a.set_actor_label(l); a.set_folder_path('Korabl/Lampy'); a.tags = [unreal.Name(t)] if t else []; a.spot_light_component.set_mobility(unreal.ComponentMobility.MOVABLE); N[l] = a
 def upravlyat(a):
     "Тег для BP_Svet_korablya: он включает лампу, только когда герой рядом и на том же ярусе"

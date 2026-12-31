@@ -147,6 +147,43 @@ def Iney(t):            # иней на стекле: перья от краёв
 @tex(1024, 900, 13)
 def Volny(t):           # море: рябь и пологая волна, только рельеф
     h = t.shum(260, 25, 2.6, 1.8)*42+t.shum(45, 6, 2.4, 1.5)*7; save(t, 'Volny', np.ones((t.n, t.n), F), h, t.shum(200, 10, 2)); os.remove(os.path.join(OUT, 'T_Volny_C.png')); os.remove(os.path.join(OUT, 'T_Volny_M.png'))
+def yacheyki(t, k, seed):
+    "Ячейки Вороного без швов: расстояние до ближайшей точки и до границы ячейки, в сантиметрах"
+    r = np.random.default_rng(seed); g = t.s/k; ox = r.uniform(0, 1, (k, k)).astype(F); oy = r.uniform(0, 1, (k, k)).astype(F); cx = np.floor(t.u/g).astype(int); cy = np.floor(t.v/g).astype(int); a = np.full_like(t.u, 1e9); b = a.copy()
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            x, y = cx+i, cy+j; d = np.hypot((x+ox[y % k, x % k])*g-t.u, (y+oy[y % k, x % k])*g-t.v); b = np.where(d < a, a, np.minimum(b, d)); a = np.minimum(a, d)
+    return a, b-a
+@tex(2048, 300, 14)
+def Beton(t):           # бетон: следы опалубки, поры, волосяные трещины, сколы, потёки сырости и высолы
+    dosk = np.floor(t.v/25).astype(int) % 12; b = t.v % 25; b = np.minimum(b, 25-b); a = t.u % 150; a = np.minimum(a, 150-a); g = t.r.uniform(-1, 1, 12).astype(F)[dosk]
+    vol = t.shum(3, .15, 1.1, 22); obl = t.shum(75, 1.5, 2); mel = t.shum(9, .2, 1.3); zerno = t.shum(.7, .12, .4)
+    d1, _ = yacheyki(t, 46, 5); d2, _ = yacheyki(t, 120, 6); por = st(t.shum(30, 2, 1.6), .38, .62)
+    pora = np.maximum(st(1-d1/(1.05*mel+.12), 0, .5)*st(por, .3, .9), st(1-d2/(.62*mel+.05), 0, .6)*st(por, .1, .8))
+    iz = [t.shum(90, 1.2, 2.1), t.shum(55, .8, 1.9)]; tr = np.maximum(np.exp(-(np.abs(iz[0]-.5)/.0011)**2)*st(t.shum(60, 5, 2), .47, .56), np.exp(-(np.abs(iz[1]-.52)/.0009)**2)*st(t.shum(50, 5, 2), .56, .63)*.8)
+    skol = st(t.shum(26, .5, 1.7), .8, .84); shov = np.exp(-(b/.28)**2)*(.4+.9*mel); styk = np.exp(-(a/.4)**2)
+    anker = np.hypot(a-20, (t.v % 75)-37.5); dyrka = st(1-anker/1.7, 0, .25); obod = np.exp(-((anker-2.6)/.7)**2)
+    potek = st(t.shum(7, .4, 1.3, .035), .56, .84)*st(t.shum(90, 5, 2), .42, .68); vysol = st(t.shum(8, .3, 1.3, .05), .66, .86)*st(t.shum(70, 5, 2), .55, .75); mokro = st(obl, .56, .8)
+    c = np.ones((t.n, t.n, 3), F)*(mix(.62, 1.3, obl)*mix(.86, 1.12, mel)*mix(.93, 1.06, zerno)*mix(.93, 1.05, vol)*(1+g*.055))[..., None]
+    c = c*mix(rgb(1.03, 1, .95), rgb(.95, .99, 1.04), t.shum(120, 8, 2.2)[..., None]); c = c*(1-potek[..., None]*rgb(.36, .4, .46)); c = c*(1-mokro[..., None]*.3)
+    c = mix(c, rgb(1.32, 1.3, 1.24), (vysol*.5)[..., None]); c = mix(c, rgb(.98, .93, .84)*mix(.65, 1.25, zerno)[..., None], (skol*.7)[..., None])
+    c = c*(1-pora[..., None]*.38)*(1-tr[..., None]*.68)*(1-shov[..., None]*.24)*(1-styk[..., None]*.38)*(1-dyrka[..., None]*.75)*(1-obod[..., None]*.15); c = mix(c, c*rgb(.92, .62, .42), (st(1-np.abs(a-20)/2.4, 0, 1)*st((t.v % 75)-37.5, 0, 3)*st(37-((t.v % 75)-37.5), 0, 34)*.55)[..., None])
+    h = g*.035-pora*.09-tr*.12-skol*(.14+zerno*.1)+vol*.03+mel*.05+zerno*.014-shov*.07-styk*.16-dyrka*.6+obl*.3
+    save(t, 'Beton', c, h, np.clip(.78+(zerno-.5)*.2-mokro*.24-potek*.12+skol*.12, 0, 1), np.clip(sloi(t)-.12, 0, 1))
+@tex(2048, 400, 15)
+def Obshivka(t):        # обшивка корпуса: листы внахлёст, сварка, вмятины между шпангоутами, ржавые потёки, соль
+    a = t.u % 200; b = t.v % 100; da = np.minimum(a, 200-a); db = np.minimum(b, 100-b); d = np.minimum(da, db); val = np.exp(-(d/.75)**2)*(.55+.9*np.abs(np.sin((t.u+t.v)*2.4))*t.shum(1.4, .3, .6))
+    reb = np.cos(t.u/50*2*np.pi)*.5+.5; vm = t.shum(48, 7, 2.6); kor = t.shum(1.6, .15, .8); m = sloi(t); gr = t.shum(90, .5, 1.6)
+    och = st(t.shum(16, .2, 1.25)*.8+np.exp(-(d/3)**2)*.2, .7, .8); vniz = np.zeros_like(och); z = och.copy(); q = t.n/t.s
+    for i in range(1, 80): z = np.roll(z, max(1, round(q*.9)), 0)*.965; vniz = np.maximum(vniz, z)
+    vniz = blur(vniz, 1.6); pot = vniz*st(t.shum(3.2, .25, .9, .03), .25, .6); sol = st(t.shum(10, .3, 1.2, .05), .56, .82)*st(gr, .4, .7)
+    c = np.ones((t.n, t.n, 3), F)*(mix(.84, 1.12, gr)*mix(.95, 1.05, kor))[..., None]; c = mix(c, rgb(.62, .31, .15), np.clip(pot*.85, 0, 1)[..., None]); c = mix(c, rgb(.36, .15, .07)*mix(.6, 1.5, kor)[..., None], (och*.88)[..., None]); c = mix(c, rgb(1.22, 1.22, 1.18), (sol*.3)[..., None]); c = c*(1-np.exp(-(d/2.4)**2)*.22)[..., None]
+    save(t, 'Obshivka', c, val*.2+reb*.35+vm*1.1+kor*.012-och*.05*(1+kor), np.clip(.36+och*.45+pot*.25+sol*.2+(kor-.5)*.14, 0, 1), np.clip(m-.1, 0, 1))
+@tex(1024, 500, 16)
+def Pena(t):            # пена: R кружево, G мелкие пузыри, B рваные пятна
+    q = T(1024, 500, 61); wx = t.shum(110, 14, 2.6)-.5; wy = q.shum(110, 14, 2.6)-.5; u0, v0 = t.u, t.v; t.u = (u0+wx*45) % 500; t.v = (v0+wy*45) % 500
+    _, e1 = yacheyki(t, 17, 3); _, e2 = yacheyki(t, 38, 4); d3, _ = yacheyki(t, 95, 8); t.u, t.v = u0, v0; p = t.shum(90, 1, 1.7)
+    k = np.clip(np.exp(-(e1/3.4)**1.3)*.95+np.exp(-(e2/1.7)**1.2)*.5, 0, 1); png('T_Pena_M', np.stack([np.clip(k*(.45+p), 0, 1), np.clip(1-d3/3.6, 0, 1)*.6+t.shum(2, .5, .8)*.4, np.clip((np.argsort(np.argsort(p.ravel())).reshape(p.shape)/p.size), 0, 1)], -1)); print('TEKSTURA Pena')
 for k, (fn, n, s, seed) in S.items():
     if not ONLY or k in ONLY: fn(T(n, s, seed))
 print('GOTOVO')
