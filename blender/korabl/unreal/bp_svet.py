@@ -10,7 +10,11 @@ def var(bp, name, ty, tip, edit=False):
         t = {'r': 'Float (double-precision)', 'b': 'Boolean'}.get(ty, ty); p = B.pin_type_from_text(t); p = p[-1] if isinstance(p, tuple) else p
         if not B.add_member_variable(bp, name, p): bad.append(('var', name))
     B.set_blueprint_variable_tooltip(bp, name, tip); B.set_blueprint_variable_instance_editable(bp, name, edit)
-Z = K+'Zapis_grafiki'; z = bpnew(Z, unreal.SaveGame); var(z, 'Kachestvo', 'Integer', 'Качество графики: 0 высокое, 1 среднее, 2 низкое', True); B.compile_blueprint(z); EAL.save_asset(Z)
+Z = K+'Zapis_grafiki'; z = bpnew(Z, unreal.SaveGame); var(z, 'Kachestvo', 'Integer', 'Качество графики: 0 высокое, 1 среднее, 2 низкое', True)
+CHASTI = (('Teni', 'Integer', 'Тени: 0 высокие, 1 средние, 2 низкие'), ('Kartinka', 'Integer', 'Качество картинки, чёткость и эффекты: 0 высокое, 1 среднее, 2 низкое'), ('Tekstury', 'Integer', 'Текстуры: 0 высокие, 1 средние, 2 низкие'))
+for a in CHASTI: var(z, *a, True)
+B.compile_blueprint(z); [unreal.get_default_object(unreal.load_object(None, ob(Z)+'_C')).set_editor_property(a[0], -1) for a in CHASTI]     # -1: сохранение старое, части ещё не выбирали, берём общее качество
+EAL.save_asset(Z)
 W = K+'WBP_Grafika'     # маленькая надпись: какой уровень графики включён
 if not EAL.does_asset_exist(W):
     w = EAL.duplicate_asset('/Game/NashaIgra/Vyzhivanie/WBP_Holod', W); t = ob(W)+':WidgetTree.'
@@ -18,6 +22,7 @@ if not EAL.does_asset_exist(W):
         q = unreal.load_object(None, t+n); q.set_editor_property('text', x); fo = unreal.load_object(None, '/Game/NashaIgra/Obshchee/Zadachi/WBP_Zadacha.WBP_Zadacha:WidgetTree.'+n).get_editor_property('font').copy(); fo.set_editor_property('size', z); q.set_editor_property('font', fo); q.set_editor_property('is_variable', True) if hasattr(q, 'is_variable') else None
     B.compile_blueprint(w); EAL.save_asset(W)
 P = K+'BP_Svet_korablya'; b = bpnew(P, unreal.Actor)
+for a in CHASTI: var(b, *a)
 for a in (('Lampy', 'Array of LocalLightComponent Object Reference', 'Лампы с тегом Lampa_yarusa'), ('Sila', 'Array of Float (double-precision)', 'Обычная сила каждой лампы, порядок как в Lampy'), ('Avariya', 'r', '1: генератор стоит, внизу аварийный свет. 0: обычный'),
           ('Kachestvo', 'Integer', 'Качество графики: 0 высокое, 1 среднее, 2 низкое'), ('Vyklyucheny', 'Array of Actor Object Reference', 'Лампы, которые погасил выключатель. Окно этой комнаты тогда светит ярче'), ('Okna', 'Array of LocalLightComponent Object Reference', 'Свет из окон'), ('Televizory', 'Array of LocalLightComponent Object Reference', 'Свет от телевизоров'), ('Nebo_mnozh', 'r', 'Во сколько раз небо ярче обычного, задаёт BP_Sutki'), ('Okna_sila', 'r', 'Сила света из окон, канделы, задаёт BP_Sutki'), ('Okna_temp', 'r', 'Температура света из окон, задаёт BP_Sutki'), ('Generator_rabotaet', 'b', 'Генератор на нижнем ярусе запущен'), ('Schyot', 'r', 'Секунды до следующей проверки ламп'), ('Nadpis', 'UserWidget Object Reference', 'Надпись про уровень графики'), ('Nadpis_sek', 'r', 'Сколько секунд надпись ещё видна'), ('Nebo', 'SkyLightComponent Object Reference', 'Рассеянный свет неба')): var(b, *a)
 for a in (('Luchi', 'Array of MaterialInstanceDynamic Object Reference', 'Луч под каждой лампой, порядок как в Lampy. Пусто, если луча нет'), ('Plafony', 'Array of MaterialInstanceDynamic Object Reference', 'Стекло плафона каждой лампы'), ('Goryat', 'Array of LocalLightComponent Object Reference', 'Лампы, которые горят прямо сейчас'),
@@ -37,12 +42,36 @@ DSL = """(event `Primenit_grafiku`
 """+C(*SLAB)+"""      (elif (== (`self.Kachestvo`) 1)
 """+C(*SREDN)+"""      (else
 """+C(*MAX)+"""      )))
+    ; Тени, картинку и текстуры в настройках можно выбрать отдельно от общего качества
+    (`KismetSystemLibrary.ExecuteConsoleCommand` (`KismetStringLibrary.Concat_StrStr` "sg.ShadowQuality " (`KismetStringLibrary.Conv_IntToString` (- 3 (`self.Teni`)))) null)
+    (`KismetSystemLibrary.ExecuteConsoleCommand` (`KismetStringLibrary.Concat_StrStr` "sg.PostProcessQuality " (`KismetStringLibrary.Conv_IntToString` (- 3 (`self.Kartinka`)))) null)
+    (`KismetSystemLibrary.ExecuteConsoleCommand` (`KismetMathLibrary.SelectString` "r.ScreenPercentage 0" (`KismetMathLibrary.SelectString` "r.ScreenPercentage 70" "r.ScreenPercentage 60" (== (`self.Kartinka`) 1)) (== (`self.Kartinka`) 0)) null)
+    (`KismetSystemLibrary.ExecuteConsoleCommand` (`KismetStringLibrary.Concat_StrStr` "sg.TextureQuality " (`KismetStringLibrary.Conv_IntToString` (- 3 (`self.Tekstury`)))) null)
     (set `self.Schyot` 0.0)
     (set `self.Nadpis_sek` 6.0)
     (bind (_w _wok) (cast `/Game/NashaIgra/Korabl/WBP_Grafika` (`self.Nadpis`) :!pure true))
     (if _wok
-      (`TextBlock.SetText` (`/Game/NashaIgra/Korabl/WBP_Grafika.Zagolovok` _w) (`KismetTextLibrary.Conv_StringToText` (`KismetMathLibrary.SelectString` "Качество: высокое" (`KismetMathLibrary.SelectString` "Качество: среднее" "Качество: низкое" (== (`self.Kachestvo`) 1)) (== (`self.Kachestvo`) 0))))
+      (`TextBlock.SetText` (`/Game/NashaIgra/Korabl/WBP_Grafika.Zagolovok` _w) (`KismetTextLibrary.Conv_StringToText` (`KismetMathLibrary.SelectString` (`KismetMathLibrary.SelectString` "Качество: высокое" (`KismetMathLibrary.SelectString` "Качество: среднее" "Качество: низкое" (== (`self.Kachestvo`) 1)) (== (`self.Kachestvo`) 0)) "Качество: своё" (and (== (`self.Teni`) (`self.Kachestvo`)) (and (== (`self.Kartinka`) (`self.Kachestvo`)) (== (`self.Tekstury`) (`self.Kachestvo`)))))))
+      (`TextBlock.SetText` (`/Game/NashaIgra/Korabl/WBP_Grafika.Nadpis` _w) (`KismetTextLibrary.Conv_StringToText` (`KismetStringLibrary.Concat_StrStr` (`/Game/NashaIgra/Nastroyki/Klavishi.Podpis` "Grafika") ": сменить")))
       (`Widget.SetRenderOpacity` _w 1.0)))
+
+; Общее качество: ставит всё сразу и запоминает. Зовут клавиша G и меню настроек
+(event `Zadat_kachestvo` (params (Kakoe :type Integer))
+  (set `self.Kachestvo` Kakoe)
+  (set `self.Teni` Kakoe)
+  (set `self.Kartinka` Kakoe)
+  (set `self.Tekstury` Kakoe)
+  (`self.Primenit_grafiku`)
+  (`self.Zapisat_grafiku`))
+
+(event `Zapisat_grafiku`
+  (bind (_n _nok) (cast `/Game/NashaIgra/Korabl/Zapis_grafiki` (`GameplayStatics.CreateSaveGameObject` "/Game/NashaIgra/Korabl/Zapis_grafiki.Zapis_grafiki_C") :!pure true))
+  (if _nok
+    (set `/Game/NashaIgra/Korabl/Zapis_grafiki.Kachestvo` _n (`self.Kachestvo`))
+    (set `/Game/NashaIgra/Korabl/Zapis_grafiki.Teni` _n (`self.Teni`))
+    (set `/Game/NashaIgra/Korabl/Zapis_grafiki.Kartinka` _n (`self.Kartinka`))
+    (set `/Game/NashaIgra/Korabl/Zapis_grafiki.Tekstury` _n (`self.Tekstury`))
+    (`GameplayStatics.SaveGameToSlot` _n "Grafika" 0)))
 
 (event `self.ReceiveBeginPlay`
   (set `self.Nadpis` (`|CreateWidget` "/Game/NashaIgra/Korabl/WBP_Grafika.WBP_Grafika_C" (`GameplayStatics.GetPlayerController` 0)))
@@ -72,20 +101,20 @@ DSL = """(event `Primenit_grafiku`
   (if (`KismetSystemLibrary.IsValid` _nb) (set `self.Nebo` (`Actor.GetComponentByClass` :self _nb :ComponentClass "/Script/Engine.SkyLightComponent")))
   (if (`GameplayStatics.DoesSaveGameExist` "Grafika" 0)
     (bind (_z _ok) (cast `/Game/NashaIgra/Korabl/Zapis_grafiki` (`GameplayStatics.LoadGameFromSlot` "Grafika" 0) :!pure true))
-    (if _ok (set `self.Kachestvo` (`/Game/NashaIgra/Korabl/Zapis_grafiki.Kachestvo` _z))))
+    (if _ok
+      (set `self.Kachestvo` (`/Game/NashaIgra/Korabl/Zapis_grafiki.Kachestvo` _z))
+      ; В старом сохранении частей нет, там -1: берём общее качество
+      (set `self.Teni` (`KismetMathLibrary.SelectInt` (`self.Kachestvo`) (`/Game/NashaIgra/Korabl/Zapis_grafiki.Teni` _z) (< (`/Game/NashaIgra/Korabl/Zapis_grafiki.Teni` _z) 0)))
+      (set `self.Kartinka` (`KismetMathLibrary.SelectInt` (`self.Kachestvo`) (`/Game/NashaIgra/Korabl/Zapis_grafiki.Kartinka` _z) (< (`/Game/NashaIgra/Korabl/Zapis_grafiki.Kartinka` _z) 0)))
+      (set `self.Tekstury` (`KismetMathLibrary.SelectInt` (`self.Kachestvo`) (`/Game/NashaIgra/Korabl/Zapis_grafiki.Tekstury` _z) (< (`/Game/NashaIgra/Korabl/Zapis_grafiki.Tekstury` _z) 0)))))
   (`self.Primenit_grafiku`))
 
 (event `self.ReceiveTick` (params (DeltaSeconds))
   (if (> (`self.Nadpis_sek`) -1.0)
     (set `self.Nadpis_sek` (- (`self.Nadpis_sek`) DeltaSeconds))
     (if (`KismetSystemLibrary.IsValid` (`self.Nadpis`)) (`Widget.SetRenderOpacity` (`self.Nadpis`) (`KismetMathLibrary.FClamp` (`self.Nadpis_sek`) 0.0 1.0))))
-  (if (`PlayerController.WasInputKeyJustPressed` (`GameplayStatics.GetPlayerController` 0) "G")
-    (set `self.Kachestvo` (`KismetMathLibrary.SelectInt` 0 (+ (`self.Kachestvo`) 1) (>= (`self.Kachestvo`) 2)))
-    (`self.Primenit_grafiku`)
-    (bind (_n _nok) (cast `/Game/NashaIgra/Korabl/Zapis_grafiki` (`GameplayStatics.CreateSaveGameObject` "/Game/NashaIgra/Korabl/Zapis_grafiki.Zapis_grafiki_C") :!pure true))
-    (if _nok
-      (set `/Game/NashaIgra/Korabl/Zapis_grafiki.Kachestvo` _n (`self.Kachestvo`))
-      (`GameplayStatics.SaveGameToSlot` _n "Grafika" 0)))
+  (if (`PlayerController.WasInputKeyJustPressed` (`GameplayStatics.GetPlayerController` 0) (`/Game/NashaIgra/Nastroyki/Klavishi.Klavisha` "Grafika"))
+    (`self.Zadat_kachestvo` (`KismetMathLibrary.SelectInt` 0 (+ (`self.Kachestvo`) 1) (>= (`self.Kachestvo`) 2))))
   (if (not (`self.Generator_rabotaet`))
     (bind (_g _gok) (cast `/Game/NashaIgra/Resursy/Generator/BP_Generator_zadanie` (`GameplayStatics.GetActorOfClass` "/Game/NashaIgra/Resursy/Generator/BP_Generator_zadanie.BP_Generator_zadanie_C") :!pure true))
     (if _gok (set `self.Generator_rabotaet` (`/Game/NashaIgra/Resursy/Generator/BP_Generator_zadanie.Rabotaet` _g)) (else (set `self.Generator_rabotaet` true))))
@@ -158,6 +187,6 @@ def zapisat(dsl):
     r = unreal.ToolsetRegistry.execute_tool('BlueprintToolsets.BlueprintDslToolset', 'Write', json.dumps(dict(assetPath=ob(P), scope='EventGraph', dsl=dsl))); print('ERR', str(r.get_editor_property('error'))[:1500], str(r.get_editor_property('value'))[:700]); B.compile_blueprint(b)
 
 i = DSL.index('(event `self.ReceiveBeginPlay`'); SOB = DSL[:i]
-if 'Primenit_grafiku' not in str(unreal.ToolsetRegistry.execute_tool('BlueprintToolsets.BlueprintDslToolset', 'Read', json.dumps(dict(assetPath=ob(P), scope='EventGraph'))).get_editor_property('value')): zapisat(SOB)
+if 'Zadat_kachestvo' not in str(unreal.ToolsetRegistry.execute_tool('BlueprintToolsets.BlueprintDslToolset', 'Read', json.dumps(dict(assetPath=ob(P), scope='EventGraph'))).get_editor_property('value')): zapisat(SOB)
 zapisat(DSL)
 B.set_blueprint_variable_instance_editable(b, 'Kachestvo', True); B.remove_unused_variables(b); B.compile_blueprint(b); EAL.save_asset(P); print(bad)
