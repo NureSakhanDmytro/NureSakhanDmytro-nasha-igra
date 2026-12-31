@@ -6,7 +6,7 @@ chast(b, unreal.StaticMeshComponent, 'Voda'); chast(b, unreal.AudioComponent, 'S
 for a in (('M_voda', 'MaterialInstanceDynamic Object Reference', 'Материал воды'), ('Shtorm', 'r', 'Сила волн сейчас: 0 почти тихо, 1 сильные волны'), ('Gromko', 'r', 'Громкость сейчас, меняется плавно'), ('Srez', 'r', 'Выше этой частоты море не слышно, внутри корабля звук глухой')): var(b, *a)
 for a in (('Skorost_smeny', 'r', 'Как быстро волны становятся сильнее и слабее'), ('Gromko_snaruzhi', 'r', 'Громкость моря на палубе'), ('Gromko_vnutri', 'r', 'Громкость моря в каютах и коридоре'), ('Gromko_vnizu', 'r', 'Громкость моря в машинном отделении')): var(b, *a, True)
 B.compile_blueprint(b); d = unreal.get_default_object(gen(P))
-for k, v in dict(Skorost_smeny=1, Gromko_snaruzhi=1.0, Gromko_vnutri=.2, Gromko_vnizu=.14).items(): d.set_editor_property(k, v)
+for k, v in dict(Skorost_smeny=1, Gromko_snaruzhi=.42, Gromko_vnutri=.08, Gromko_vnizu=.055).items(): d.set_editor_property(k, v)
 v = shablon(b, 'Voda'); v.set_editor_property('static_mesh', unreal.load_asset('/Game/NashaIgra/Korabl/More/SM_More')); v.set_editor_property('cast_shadow', False); v.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); v.set_editor_property('mobility', unreal.ComponentMobility.MOVABLE); v.set_editor_property('can_ever_affect_navigation', False)
 z = shablon(b, 'Shum'); z.set_editor_property('sound', unreal.load_asset('/Game/NashaIgra/Korabl/More/S_More')); z.set_editor_property('allow_spatialization', False); z.set_editor_property('is_ui_sound', False)
 zapisat(P, """(event `self.ReceiveBeginPlay`

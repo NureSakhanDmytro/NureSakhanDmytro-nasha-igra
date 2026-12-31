@@ -61,12 +61,12 @@ for i, (n, e, x0, y0, x1, y1) in enumerate(K):
                 for r in range(k+1): u = p+(q-p)*r/k; stena(max(p, u-4), min(q, u+4), z0, POL[e]+232)
             else:
                 u0 = p
-                for u in [a0+(a1-a0)*(h+.5)/okon for h in range(okon)]:
+                for u in ([-1947] if n == 'sanuzel' and os_ == 'x' else [a0+(a1-a0)*(h+.5)/okon for h in range(okon)]):      # в санузле окно над душем, иначе его закроют кабинки
                     if not p+52 < u < q-52: continue
                     stena(u0, u-50, z0, z1); u0 = u+50; ug = 0 if os_ == 'x' else 90; c = V(u, t, z0) if os_ == 'x' else V(t, u, z0)
                     w = predmet(MO+'Stena_okno', f'{n}_okno_{os_}{round(u)}', c, ug, (1, 1, (z1-z0)/238), k=i); w.static_mesh_component.set_material([str(x) for x in w.static_mesh_component.get_material_slot_names()].index('Stena'), unreal.load_asset(m))
                     naklon = Rot(0, -40, 90 if os_ == 'x' else 180); c = c+V(0, 0, 92*(z1-z0)/238); L = predmet(MO+'Luch_okna', f'{n}_luch_{os_}{round(u)}', c, k=i); L.set_actor_rotation(naklon, False)
-                    P = AS.spawn_actor_from_class(unreal.SpotLight, c-unreal.MathLibrary.get_forward_vector(naklon)*25, naklon); P.set_actor_label(f'Komnata_{n}_svet_okna_{os_}{round(u)}'); P.set_folder_path('Korabl/Komnaty'); q1 = P.spot_light_component; q1.set_mobility(unreal.ComponentMobility.MOVABLE); P.set_actor_rotation(naklon, False)
+                    P = AS.spawn_actor_from_class(unreal.SpotLight, c-unreal.MathLibrary.get_forward_vector(naklon)*25, naklon); P.set_actor_label(f'Komnata_{n}_svet_okna_{os_}{round(u)}'); P.set_folder_path('Korabl/Komnaty'); P.tags = ['Svet_okna']; q1 = P.spot_light_component; q1.set_mobility(unreal.ComponentMobility.MOVABLE); P.set_actor_rotation(naklon, False)
                     [q1.set_editor_property(x, y) for x, y in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=45, use_temperature=True, temperature=8200, attenuation_radius=480, inner_cone_angle=8.5, outer_cone_angle=12.5, cast_shadows=False).items()]; dobavit(P, i, -1, 1)
                 stena(u0, q, z0, z1)
             s = max(s, q)
@@ -95,12 +95,40 @@ for a in A:
     l, c = lab(a), a.get_class().get_name(); o, b = a.get_actor_bounds(False); p = a.get_actor_location() if isinstance(a, unreal.Light) or c.startswith('BP_') else o
     if l in TR: dobavit(a, NOM[TR[l][0]], NOM[TR[l][1]]); continue
     if l.startswith(NE) or l.startswith('Svet_Vykhod'): continue
+    if c == 'BP_Kholodilnik_C': dobavit(a, gde(p), -1, 0); continue
     if c.startswith('BP_'):
         if (c.endswith('_vid_C') or c in ('BP_Batareya_C', 'BP_Yashchik_mekhanika_C', 'BP_Filtr_C', 'BP_Generator_zadanie_C', 'BP_Kurtka_na_kryuchke_C')): dvizh.append(a)
         continue
     if not isinstance(a, (unreal.StaticMeshActor, unreal.Light, unreal.TextRenderActor, unreal.DecalActor)) or isinstance(a, unreal.DirectionalLight): continue
     i = gde(V(p.x, p.y, p.z))
     if i >= 0: dobavit(a, i, -1, 2 if isinstance(a, unreal.Light) else 0)
+# выключатели: внутри комнаты у двери, гасят все лампы комнаты
+lampy = {}
+for a, k, q in zip(veshchi, kom1, vid):
+    if q == 2 or 'Svet_okna' in tags(a): lampy.setdefault(k, []).append(a)
+dv = {}
+for vx in (1, 0):
+    lin = {}
+    for l, (o, b) in G.items():
+        if (b.y if vx else b.x) < 9: lin.setdefault((yarus(o.z), round(o.y if vx else o.x)), []).append((o.x-b.x, o.x+b.x) if vx else (o.y-b.y, o.y+b.y))
+    for (e, t), q in lin.items():
+        q.sort()
+        for (_, p1), (p2, _) in zip(q, q[1:]):
+            if not 60 < p2-p1 < 190: continue
+            for h in (-1, 1):
+                k = gde(V((p1+p2)/2, t+40*h, POL[e]+50) if vx else V(t+40*h, (p1+p2)/2, POL[e]+50)); dv.setdefault(k, []).append((vx, t, p1, p2, h))
+zan = [(o, b) for a in A if isinstance(a, unreal.StaticMeshActor) and not lab(a).startswith(NE) for o, b in [a.get_actor_bounds(False)]]
+for k, (n, e, *_) in enumerate(K):
+    if e == 0 or n in PROHOD or k not in dv or k not in lampy: continue
+    best = None
+    for vx, t, p1, p2, h in dv[k]:
+        for u in (p2+20, p1-20, p2+38, p1-38):
+            c = V(u, t+8.5*h, POL[e]) if vx else V(t+8.5*h, u, POL[e])
+            if gde(V(c.x, c.y, POL[e]+50)) != k: continue
+            m = sum(abs(c.x-o.x) < b.x+8 and abs(c.y-o.y) < b.y+8 and abs(c.z+100-o.z) < b.z+20 for o, b in zan)
+            if best is None or m < best[0]: best = (m, c, (0 if h > 0 else 180) if vx else (-90 if h > 0 else 90))
+    if best is None: print('net mesta dlya vyklyuchatelya', n); continue
+    s = AS.spawn_actor_from_class(unreal.load_object(None, '/Game/NashaIgra/Korabl/BP_Vyklyuchatel.BP_Vyklyuchatel_C'), best[1], Rot(0, 0, best[2])); s.set_actor_label('Komnata_vyklyuchatel_'+n); s.set_folder_path('Korabl/Komnaty'); s.set_editor_property('Lampy', lampy[k]); dobavit(s, k, -1, 0); print('vyklyuchatel', n, len(lampy[k]), best[0], best[1].to_tuple())
 u = AS.spawn_actor_from_class(unreal.load_object(None, '/Game/NashaIgra/Korabl/BP_Komnaty.BP_Komnaty_C'), V(0, 0, 0)); u.set_actor_label('Komnata_upravlenie'); u.set_folder_path('Korabl/Komnaty')
 for k, x in dict(Ot=[V(x0, y0, e) for _, e, x0, y0, x1, y1 in K], Do=[V(x1, y1, e) for _, e, x0, y0, x1, y1 in K], Kryshki=kryshki, Veshchi=veshchi, Komnata_1=kom1, Komnata_2=kom2, Vid=vid, Dvizh=dvizh, Prohod=[k[0] in PROHOD for k in K], Zapert=[k[0].startswith('pustota') for k in K]).items(): u.set_editor_property(k, x)
 print('komnat', len(K), 'veshchey', len(veshchi), 'dvizhutsya', [lab(a) for a in dvizh])

@@ -134,9 +134,25 @@ def okna_i_kryshi():
     o = svoy_uzel(m, 'float2 q = float2(L.x, L.z-92); float r = length(q)/31; float i = Texture2DSample(T, TSampler, q/90+.3).r; float kr = smoothstep(.78, 1.05, r+(i-.5)*.3); float blik = smoothstep(.09, .02, abs(dot(q/31, float2(.7, .7))-.28))*.1; return saturate(.015+kr*(.15+.4*i)+blik*.6);', 1, dict(L=L, T=t))
     assert ML.connect_material_property(o, '', P.MP_OPACITY); ML.connect_material_property(usel(m, unreal.MaterialExpressionConstant3Vector, -400, 300, constant=unreal.LinearColor(.34, .43, .5, 1)), '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
     m = pr('M_Luch_okna', unreal.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', False); L = mestnoe(m, 0)
-    o = svoy_uzel(m, '''float h = saturate(L.x/300), t = View.GameTime; float kr = pow(saturate(abs(dot(normalize(N), normalize(V)))), 1.5); float d = Texture2DSample(T, TSampler, float2(L.x/500-t*.008, dot(P, float3(.5, .5, .7))/260)).r; return Tsvet*Yarkost*kr*pow(1-h, 1.2)*smoothstep(.05, .22, h)*(.4+.9*d);''', 3, dict(L=L, P=usel(m, unreal.MaterialExpressionWorldPosition, -900, 100), N=usel(m, unreal.MaterialExpressionVertexNormalWS, -900, 200), V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 300), T=tx(m, 'Pyatna_M', 'MASKS', 400), Tsvet=ve(m, 'Tsvet', (.5, .74, 1, 1), 500), Yarkost=sc(m, 'Yarkost', .2, 700)))
+    o = svoy_uzel(m, '''float h = saturate(L.x/300), t = View.GameTime; float kr = pow(saturate(abs(dot(normalize(N), normalize(V)))), 1.5); float d = Texture2DSample(T, TSampler, float2(L.x/500-t*.008, dot(P, float3(.5, .5, .7))/260)).r; return Tsvet*Yarkost*kr*pow(1-h, 1.2)*smoothstep(.05, .22, h)*(.4+.9*d);''', 3, dict(L=L, P=usel(m, unreal.MaterialExpressionWorldPosition, -900, 100), N=usel(m, unreal.MaterialExpressionVertexNormalWS, -900, 200), V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 300), T=tx(m, 'Pyatna_M', 'MASKS', 400), Tsvet=usel(m, unreal.MaterialExpressionCollectionParameter, -900, 500, collection=sutki_mpc(), parameter_name='Tsvet_okna'), Yarkost=sc(m, 'Yarkost', .2, 700)))
     assert ML.connect_material_property(o, '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
     instans('Steklo_okna', 'M_Steklo_okna'); instans('Luch_okna', 'M_Luch_okna')
+def sutki_mpc():
+    "MPC_Sutki: цвет света из окон, его по часам меняет BP_Sutki"
+    p = f'{MD}/MPC_Sutki'
+    if not EA.does_asset_exist(p):
+        c = AT.create_asset('MPC_Sutki', MD, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew()); q = unreal.CollectionVectorParameter(); q.set_editor_property('parameter_name', 'Tsvet_okna'); q.set_editor_property('default_value', unreal.LinearColor(.5, .74, 1, 1)); c.set_editor_property('vector_parameters', [q]); EA.save_loaded_asset(c)
+    return unreal.load_asset(p)
+def ekran_tv():
+    "M_Ekran_tv: телевизор показывает сменяющиеся кадры. Цвет кадра тот же, что у света TV в BP_Svet_korablya"
+    m = novyy('M_Ekran_tv'); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    o = svoy_uzel(m, '''float t = View.GameTime, s = floor(t/2.6), k = frac(t/2.6); float3 c = float3(.5+.5*sin(s*2.4), .55+.45*sin(s*1.7+2), .7+.3*sin(s*3.1+4)); float2 q = float2(L.x/54, (L.z-83)/29);
+float gora = .15*sin(q.x*3+s*5+k*.5)+.1*sin(q.x*7+s*3)-.1; float3 z = lerp(c*1.1, c*.25, smoothstep(.02, -.02, q.y-gora)*.9); float2 g = q-float2(sin(s*4)*.5+(k-.5)*.25, -.35); float fig = smoothstep(.03, 0, length(g*float2(1.9, 1)-float2(0, .32))-.16)+smoothstep(.04, 0, max(abs(g.x)-.17, abs(g.y+.25)-.4));
+z = lerp(z, c.bgr*.55, saturate(fig)*step(.3, frac(s*.37))); z *= (.86+.14*sin(L.z*7))*(1-.35*dot(q, q)*.6)*(.92+.08*sin(t*9)*sin(t*5.3)); return z*Yarkost;''', 3, dict(L=mestnoe(m, 0), Yarkost=usel(m, unreal.MaterialExpressionScalarParameter, -900, 200, parameter_name='Yarkost', default_value=1.6)))
+    ML.connect_material_property(o, '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m); instans('Ekran_tv', 'M_Ekran_tv')
+def lampa_kholodilnika():
+    svet = unreal.load_asset(OLD+'Lampa').get_editor_property('parent').get_path_name(); p = OLD+'Lampa_kholodilnika'
+    i = unreal.load_asset(p) if EA.does_asset_exist(p) else AT.create_asset('MI_Korabl_Lampa_kholodilnika', OLD.rsplit('/', 1)[0], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(i, unreal.load_asset(svet)); ML.set_material_instance_vector_parameter_value(i, 'Tsvet', unreal.LinearColor(.85, .95, 1, 1)); ML.set_material_instance_scalar_parameter_value(i, 'Yarkost', 0); EA.save_loaded_asset(i)
 # имя материала: картинка, сторона картинки в см, числа. Цвет (Tsvet) остаётся прежним, если не написан здесь
 R = {}
 def d(names, t, mas, **k):
@@ -156,10 +172,17 @@ d('Chernyy Yakor', 'Kraska', 150, Iznos=.2, Relef=.6)
 d('Nerzhaveyka', 'Metall', 200, Metallichnost=.5, Pyatna=.05, Gryaz=.1, Relef=.3, Sherokhovatost=.8, Tsvet=(.62, .63, .64)); d('Metall', 'Metall', 200, Metallichnost=.45, Pyatna=.15, Gryaz=.3, Relef=.6); d('Bronza Latun Mednyy', 'Metall', 200, Metallichnost=.6, Pyatna=.15, Gryaz=.3, Relef=.6, Sherokhovatost=.9)
 d('Matras Tkan_chernaya Tkan_krasnaya Tkan_sinyaya Tkan_zelenaya Kanat Polotno', 'Tkan', 100, Pyatna=.15, Gryaz=.2); d('Kozha', 'Kozha', 100)
 d('Tkan_sinyaya', 'Tkan', 100, Pyatna=.15, Gryaz=.2, Tsvet=(.07, .15, .42))
+CH = dict(Iznos=0, Pyatna=0, Gryaz=0, Metallichnost=0)       # чистые вещи: эмаль, керамика, еда
+d('Emal', 'Emal', 100, Sherokhovatost=.9, Tsvet=(.86, .87, .87), **CH); d('Keramika', 'Emal', 100, Sherokhovatost=.55, Tsvet=(.88, .88, .86), **CH); d('Plastik_kabinki', 'Emal', 100, Sherokhovatost=1.5, Tsvet=(.16, .29, .33), **CH)
+d('Rezina_seraya', 'Emal', 100, Sherokhovatost=2, Tsvet=(.3, .3, .31), **CH); d('Voda_v_unitaze', 'Emal', 100, Sherokhovatost=.12, Tsvet=(.42, .52, .55), **CH); d('Khrom', 'Metall', 200, Iznos=0, Pyatna=0, Gryaz=0, Metallichnost=.8, Relef=.2, Sherokhovatost=.7, Tsvet=(.68, .69, .7))
+for n, c in dict(zelen=(.12, .32, .06), tomat=(.55, .05, .03), myaso=(.42, .09, .07), moloko=(.8, .82, .85), syr=(.75, .5, .12)).items(): d('Eda_'+n, 'Emal', 100, Sherokhovatost=1.3, Tsvet=c, **CH)
+NOVYE = ['Emal', 'Keramika', 'Plastik_kabinki', 'Rezina_seraya', 'Voda_v_unitaze', 'Khrom']+['Eda_'+n for n in ('zelen', 'tomat', 'myaso', 'moloko', 'syr')]
 def pokrasit(only=None):
     m = unreal.load_asset(f'{MD}/M_Korabl')
     for n, (t, mas, k) in R.items():
-        if (only and n not in only) or not EA.does_asset_exist(OLD+n): continue
+        if only and n not in only: continue
+        if n in NOVYE and not EA.does_asset_exist(OLD+n): instans(n, 'M_Korabl')
+        if not EA.does_asset_exist(OLD+n): continue
         i = unreal.load_asset(OLD+n); c = ML.get_material_instance_vector_parameter_value(i, 'Tsvet'); ML.set_material_instance_parent(i, m); ML.set_material_instance_vector_parameter_value(i, 'Tsvet', unreal.LinearColor(*k['Tsvet'], 1) if 'Tsvet' in k else c)
         for p, s in (('Kartinka', 'C'), ('Relef_kartinka', 'N'), ('Maska', 'M')): ML.set_material_instance_texture_parameter_value(i, p, unreal.load_asset(f'{TD}/T_{t}_{s}'))
         ML.set_material_instance_scalar_parameter_value(i, 'Masshtab', mas)

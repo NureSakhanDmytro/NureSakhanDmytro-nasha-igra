@@ -193,6 +193,10 @@ def Stal(t):            # переборки кают: матовая сталь
     c = np.ones((t.n, t.n, 3), F)*(mix(.94, 1.06, gr)*mix(.93, 1.07, prokat)*mix(.98, 1.02, kor)*mix(1.1, .86, gofr))[..., None]; c = c*(1-(sgib*.1+shov*.55+pot*.14)[..., None])
     c = mix(c, c*1.5, (z*.6+zak*.3)[..., None]); c = mix(c, rgb(.62, .34, .18)*mix(.7, 1.3, kor)[..., None], (rz*.7)[..., None])
     save(t, 'Stal', c, -gofr*2.6-shov*.25+zak*.35+vm*.35+kor*.006-z*.012, np.clip(.62+(kor-.5)*.14+(prokat-.5)*.16+rz*.25-z*.12, 0, 1), np.clip(m-.06, 0, 1))
+@tex(1024, 100, 18)
+def Emal(t):            # эмаль и керамика: чистая, чуть волнистая, еле заметные разводы
+    p = t.shum(.8, .2, .6); v = t.shum(40, 4, 2.4); g = t.shum(60, 1, 1.8); c = np.ones((t.n, t.n, 3), F)*mix(.985, 1.015, g)[..., None]
+    save(t, 'Emal', c, p*.004+v*.05, np.clip(.3+(g-.5)*.12, 0, 1), np.clip(sloi(t)-.3, 0, 1))
 for k, (fn, n, s, seed) in S.items():
     if not ONLY or k in ONLY: fn(T(n, s, seed))
 print('GOTOVO')
