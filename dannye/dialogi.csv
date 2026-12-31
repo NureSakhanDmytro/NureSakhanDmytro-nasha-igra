@@ -76,8 +76,8 @@ Kapitan_ne_vse,Kapitan,Капитан,"Уже вернулся? Какой ты 
 Kapitan_ne_vse_2,Kapitan,Капитан,"Найди, с кем ещё не говорил, и приходи ко мне.",0.9,None,,None,,None,,None
 Kapitan_dostatochno,Kapitan,Капитан,"Ну что, познакомился с командой? Вот и славно, теперь ты на борту свой.",0.9,Kapitan_mashinnoe,,None,,None,,None
 Kapitan_vse,Kapitan,Капитан,"Вот, теперь вижу, что всех повидал. Особенно того гадкого в халате. Но теперь тебя все знают в лицо, и ты свой.",0.9,Kapitan_mashinnoe,,None,,None,,None
-Kapitan_mashinnoe,Kapitan,Капитан,"А теперь спустись в самый низ, в машинное отделение. Спроси у дизелиста, не нужна ли ему помощь. Будет время, загляни и к механику.",0.9,None,,None,,None,,None
-Kapitan_pomog,Kapitan,Капитан,"Ну что, познакомился с командой? Слышал, ты уже и в машинном помогаешь. Вот и славно, теперь ты на борту свой. Отдыхай, путь ещё долгий.",0.9,None,,None,,None,,None
+Kapitan_mashinnoe,Kapitan,Капитан,"А теперь спустись в самый низ, в машинное отделение. Подойди к механику, у него к тебе дело. И спроси у дизелиста, не нужна ли ему помощь.",0.9,None,,None,,None,,None
+Kapitan_pomog,Kapitan,Капитан,"Ну что, познакомился с командой? Слышал, ты уже и в машинном помогаешь. Вот и славно, теперь ты на борту свой.",0.9,Kapitan_potom,,None,,None,,None
 Kapitan_potom,Kapitan,Капитан,"Отдыхай, путь ещё долгий.",0.9,None,,None,,None,,None
 Dostatochno_znakomy,Geroy,{Imya},Кое с кем уже познакомился. Можно и к капитану.,1.0,None,,None,,None,,None
 Vse_znakomy,Geroy,{Imya},Вроде бы никого не пропустил. Пора к капитану.,1.0,None,,None,,None,,None
@@ -86,3 +86,5 @@ Obed_zovet_snova,Povar,Повар,"Ты так и не поел. Садись, �
 Obed_po_svyazi,Geroy,"Повар, по громкой связи","Обед готов! {Imya}, жду в столовой, борщ стынет.",0.94,None,,None,,None,,None
 Obed_po_svyazi_snova,Geroy,"Повар, по громкой связи","{Imya}, твоя тарелка всё ещё на столе. Без обеда на палубе быстро замёрзнешь.",0.94,None,,None,,None,,None
 Obed_na_zdorovye,Povar,Повар,"На здоровье! Проголодаешься, приходи ещё.",0.94,None,,None,,None,,None
+Kapitan_k_dizelistu,Kapitan,Капитан,"А теперь спустись в самый низ, в машинное отделение. Спроси у дизелиста, не нужна ли ему помощь.",0.9,None,,None,,None,,None
+Kapitan_k_mekhaniku,Kapitan,Капитан,"И подойди к механику, он в машинном отделении. У него к тебе дело.",0.9,None,,None,,None,,None
