@@ -101,6 +101,12 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
     (set `{SV}.Okna_sila` _s (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` 2.0 260.0 (`self.Den`)) (* (`self.Okna_luna`) (`KismetMathLibrary.FMax` _luna 0.25)) _dnyom))
     (set `{SV}.Okna_temp` _s (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` 3300.0 5300.0 _vys) 7500.0 _dnyom)))
   (`KismetMaterialLibrary.SetVectorParameterValue` "{KO}Materialy/MPC_Sutki.MPC_Sutki" "Tsvet_okna" (`KismetMathLibrary.SelectColor` (`KismetMathLibrary.MakeColor` (+ 0.08 (* 2.8 (`self.Den`))) (+ 0.06 (* 2.4 (`self.Den`))) (+ 0.04 (* 1.8 (`self.Den`))) 1.0) (`KismetMathLibrary.MakeColor` (* 0.24 (`KismetMathLibrary.FMax` _luna 0.3)) (* 0.29 (`KismetMathLibrary.FMax` _luna 0.3)) (* 0.35 (`KismetMathLibrary.FMax` _luna 0.3)) 1.0) _dnyom))
+  ; Герой и ближайший к нему человек загораживают столб света из окна
+  (bind _gp (`Actor.K2_GetActorLocation` :self (`GameplayStatics.GetPlayerPawn` 0)))
+  (`KismetMaterialLibrary.SetVectorParameterValue` "{KO}Materialy/MPC_Sutki.MPC_Sutki" "Geroy" (`KismetMathLibrary.Conv_VectorToLinearColor` _gp))
+  (bind (_dist _bl) (`GameplayStatics.FindNearestActor` _gp (`GameplayStatics.GetAllActorsOfClass` "/Game/NashaIgra/Razgovory/BP_ChlenEkipazha.BP_ChlenEkipazha_C")))
+  (if (`KismetSystemLibrary.IsValid` _bl)
+    (`KismetMaterialLibrary.SetVectorParameterValue` "{KO}Materialy/MPC_Sutki.MPC_Sutki" "Ryadom" (`KismetMathLibrary.Conv_VectorToLinearColor` (+ (`Actor.K2_GetActorLocation` :self _bl) (`KismetMathLibrary.MakeVector` 0.0 0.0 80.0)))))
   (bind _min (`KismetMathLibrary.FFloor` (* 60.0 (`self.Chas`))))
   (if (!= _min (`self.Minuta`))
     (set `self.Minuta` _min)

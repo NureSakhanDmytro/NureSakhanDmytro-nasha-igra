@@ -185,14 +185,13 @@ def Pena(t):            # пена: R кружево, G мелкие пузыр�
     _, e1 = yacheyki(t, 17, 3); _, e2 = yacheyki(t, 38, 4); d3, _ = yacheyki(t, 95, 8); t.u, t.v = u0, v0; p = t.shum(90, 1, 1.7)
     k = np.clip(np.exp(-(e1/3.4)**1.3)*.95+np.exp(-(e2/1.7)**1.2)*.5, 0, 1); png('T_Pena_M', np.stack([np.clip(k*(.45+p), 0, 1), np.clip(1-d3/3.6, 0, 1)*.6+t.shum(2, .5, .8)*.4, np.clip((np.argsort(np.argsort(p.ravel())).reshape(p.shape)/p.size), 0, 1)], -1)); print('TEKSTURA Pena')
 @tex(2048, 300, 17)
-def Stal(t):            # переборки кают: матовая сталь с вертикальным гофром через 30 см, стыки листов через 150 см с заклёпками, царапины, редкая ржавчина
-    x = t.u % 30; x = np.minimum(x, 30-x); gofr = st(x, 6, 9.5); sgib = np.exp(-((x-6)/.8)**2)+np.exp(-((x-9.5)/.8)**2)      # полка, скос, впадина
-    a = (t.u+7.5) % 150; a = np.minimum(a, 150-a); shov = np.exp(-(a/.35)**2); zak = st(1-np.hypot(a-2.6, (t.v % 12.5)-6.25)/1.05, 0, .55)
-    gr = t.shum(110, .6, 1.8); vm = t.shum(50, 5, 2.5); prokat = t.shum(.9, .05, .5, 50).T; kor = t.shum(1.1, .12, .8); z = np.clip(t.carapiny(260, 14)+t.carapiny(90, 45, vdol=.2), 0, 1); m = sloi(t)
-    rz = st(t.shum(8, .2, 1.3), .7, .82)*np.clip(shov+zak+sgib*.45, 0, 1); pot = st(t.shum(5, .3, 1.2, .03), .66, .9)*st(gr, .45, .8)
-    c = np.ones((t.n, t.n, 3), F)*(mix(.94, 1.06, gr)*mix(.93, 1.07, prokat)*mix(.98, 1.02, kor)*mix(1.1, .86, gofr))[..., None]; c = c*(1-(sgib*.1+shov*.55+pot*.14)[..., None])
-    c = mix(c, c*1.5, (z*.6+zak*.3)[..., None]); c = mix(c, rgb(.62, .34, .18)*mix(.7, 1.3, kor)[..., None], (rz*.7)[..., None])
-    save(t, 'Stal', c, -gofr*2.6-shov*.25+zak*.35+vm*.35+kor*.006-z*.012, np.clip(.62+(kor-.5)*.14+(prokat-.5)*.16+rz*.25-z*.12, 0, 1), np.clip(m-.06, 0, 1))
+def Stal(t):            # переборки кают: листы стали 150x100 внахлёст, двойной ряд заклёпок по краям, прокат, вмятины, царапины. Без ржавчины (решение Димы)
+    a = t.u % 150; b = t.v % 100; da = np.minimum(a, 150-a); db = np.minimum(b, 100-b); d = np.minimum(da, db); idx = (t.u//150).astype(int)+2*(t.v//100).astype(int); ton = t.po(idx, .9, 1.1)
+    shov = np.exp(-(d/.45)**2); nakhl = np.exp(-a/5)*st(a, 0, .4)+np.exp(-b/5)*st(b, 0, .4)                            # тёмный стык и край верхнего листа
+    sa, sb = 90/7, 140/11; ua, ub = ((b-5+sa/2) % sa)-sa/2, ((a-5+sb/2) % sb)-sb/2; r = np.minimum(np.hypot(da-5, ua), np.hypot(db-5, ub)); shl = np.sqrt(np.clip(1-(r/2.1)**2, 0, 1)); ten = np.exp(-((r-2.5)/.7)**2)      # шляпка и тень вокруг неё
+    gr = t.shum(110, .6, 1.8); vm = t.shum(42, 6, 2.6); prokat = t.shum(.9, .05, .5, 50); kor = t.shum(1.1, .12, .8); z = np.clip(t.carapiny(300, 14)+t.carapiny(90, 45, vdol=.2), 0, 1); m = sloi(t)
+    c = np.ones((t.n, t.n, 3), F)*(ton*mix(.9, 1.08, gr)*mix(.9, 1.1, prokat)*mix(.98, 1.02, kor))[..., None]; c = c*(1-(shov*.62+ten*.34)[..., None]); c = mix(c, c*1.45, np.clip(z*.5+shl*.55, 0, 1)[..., None])
+    save(t, 'Stal', c, -shov*.5+nakhl*.3+shl*1.1+vm*1.0+kor*.005-z*.012, np.clip(.5+(kor-.5)*.12+(prokat-.5)*.2+(gr-.5)*.12-z*.1-shl*.1, 0, 1), np.clip(m-.06, 0, 1))
 @tex(1024, 100, 18)
 def Emal(t):            # эмаль и керамика: чистая, чуть волнистая, еле заметные разводы
     p = t.shum(.8, .2, .6); v = t.shum(40, 4, 2.4); g = t.shum(60, 1, 1.8); c = np.ones((t.n, t.n, 3), F)*mix(.985, 1.015, g)[..., None]

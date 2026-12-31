@@ -134,7 +134,9 @@ def okna_i_kryshi():
     o = svoy_uzel(m, 'float2 q = float2(L.x, L.z-92); float r = length(q)/31; float i = Texture2DSample(T, TSampler, q/90+.3).r; float kr = smoothstep(.78, 1.05, r+(i-.5)*.3); float blik = smoothstep(.09, .02, abs(dot(q/31, float2(.7, .7))-.28))*.1; return saturate(.015+kr*(.15+.4*i)+blik*.6);', 1, dict(L=L, T=t))
     assert ML.connect_material_property(o, '', P.MP_OPACITY); ML.connect_material_property(usel(m, unreal.MaterialExpressionConstant3Vector, -400, 300, constant=unreal.LinearColor(.34, .43, .5, 1)), '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
     m = pr('M_Luch_okna', unreal.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', False); L = mestnoe(m, 0)
-    o = svoy_uzel(m, '''float h = saturate(L.x/300), t = View.GameTime; float kr = pow(saturate(abs(dot(normalize(N), normalize(V)))), 1.5); float d = Texture2DSample(T, TSampler, float2(L.x/500-t*.008, dot(P, float3(.5, .5, .7))/260)).r; return Tsvet*Yarkost*kr*pow(1-h, 1.2)*smoothstep(.05, .22, h)*(.4+.9*d);''', 3, dict(L=L, P=usel(m, unreal.MaterialExpressionWorldPosition, -900, 100), N=usel(m, unreal.MaterialExpressionVertexNormalWS, -900, 200), V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 300), T=tx(m, 'Pyatna_M', 'MASKS', 400), Tsvet=usel(m, unreal.MaterialExpressionCollectionParameter, -900, 500, collection=sutki_mpc(), parameter_name='Tsvet_okna'), Yarkost=sc(m, 'Yarkost', .2, 700)))
+    o = svoy_uzel(m, '''float h = saturate(L.x/300), t = View.GameTime; float kr = pow(saturate(abs(dot(normalize(N), normalize(V)))), 1.5); float ten = 1; float3 lu = float3(-.2068, .6364, -.7431), lyudi[2] = { Geroy.xyz, Ryadom.xyz };
+for (int i = 0; i < 2; i++) { float s = clamp(dot(P.xy-lyudi[i].xy, lu.xy)/dot(lu.xy, lu.xy), 0, L.x); float3 q = P-lu*s-lyudi[i]; ten *= 1-smoothstep(38, 20, length(q.xy))*smoothstep(100, 80, abs(q.z)); }
+float d = Texture2DSample(T, TSampler, float2(L.x/500-t*.008, dot(P, float3(.5, .5, .7))/260)).r; return Tsvet*Yarkost*kr*ten*pow(1-h, 1.2)*smoothstep(.05, .22, h)*(.4+.9*d);''', 3, dict(L=L, P=usel(m, unreal.MaterialExpressionWorldPosition, -900, 100), N=usel(m, unreal.MaterialExpressionVertexNormalWS, -900, 200), V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 300), T=tx(m, 'Pyatna_M', 'MASKS', 400), Tsvet=usel(m, unreal.MaterialExpressionCollectionParameter, -900, 500, collection=sutki_mpc(), parameter_name='Tsvet_okna'), Geroy=usel(m, unreal.MaterialExpressionCollectionParameter, -900, 800, collection=sutki_mpc(), parameter_name='Geroy'), Ryadom=usel(m, unreal.MaterialExpressionCollectionParameter, -900, 900, collection=sutki_mpc(), parameter_name='Ryadom'), Yarkost=sc(m, 'Yarkost', .2, 700)))
     assert ML.connect_material_property(o, '', P.MP_EMISSIVE_COLOR); ML.recompile_material(m); EA.save_loaded_asset(m)
     instans('Steklo_okna', 'M_Steklo_okna'); instans('Luch_okna', 'M_Luch_okna')
 def sutki_mpc():
@@ -142,7 +144,37 @@ def sutki_mpc():
     p = f'{MD}/MPC_Sutki'
     if not EA.does_asset_exist(p):
         c = AT.create_asset('MPC_Sutki', MD, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew()); q = unreal.CollectionVectorParameter(); q.set_editor_property('parameter_name', 'Tsvet_okna'); q.set_editor_property('default_value', unreal.LinearColor(.5, .74, 1, 1)); c.set_editor_property('vector_parameters', [q]); EA.save_loaded_asset(c)
-    return unreal.load_asset(p)
+    c = unreal.load_asset(p); v = list(c.get_editor_property('vector_parameters')); est = [str(q.get_editor_property('parameter_name')) for q in v]
+    for n in ('Geroy', 'Ryadom'):                                              # где стоят герой и ближайший человек: столб света за ними обрывается
+        if n not in est: q = unreal.CollectionVectorParameter(); q.set_editor_property('parameter_name', n); q.set_editor_property('default_value', unreal.LinearColor(0, 0, -99999, 1)); v.append(q)
+    if len(v) != len(est): c.set_editor_property('vector_parameters', v); EA.save_loaded_asset(c)
+    return c
+def flag_i_risunki():
+    "M_Flag: полотнище на ветру, древко в x=0. M_Risunok: краска и фломастер на стене, картинки из blender/risunki/png"
+    m = novyy('M_Flag'); m.set_editor_property('two_sided', True); m.set_editor_property('tangent_space_normal', False); L = mestnoe(m, 0)
+    for e in ML.get_material_expressions(m) if hasattr(ML, 'get_material_expressions') else []:
+        if isinstance(e, unreal.MaterialExpressionWorldPosition): e.set_editor_property('world_position_shader_offset', unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    veter = usel(m, unreal.MaterialExpressionScalarParameter, -900, 300, parameter_name='Veter', default_value=1.0)
+    o = svoy_uzel(m, '''float t = View.GameTime, h = saturate(L.x/210), z = L.z/140; float por = .75+.25*sin(t*.7)+.15*sin(t*1.9+1);
+float a = pow(h, .8)*Veter*por; float f = L.x*.045-t*8.5+z*1.1; float y = a*(19*sin(f)+8*sin(f*2.1+z*2.4+1)+3*sin(f*4.3-z*5));
+return float3(-a*h*9*(1+.4*sin(f)), y+a*6*sin(t*.9), -h*h*16*(1.35-por)+a*2.5*sin(f*1.3+2));''', 3, dict(L=L, Veter=veter), y=300)
+    v = usel(m, unreal.MaterialExpressionTransform, -200, 300, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD); assert ML.connect_material_expressions(o, '', v, ''); assert ML.connect_material_property(v, '', P.MP_WORLD_POSITION_OFFSET)
+    W = usel(m, unreal.MaterialExpressionWorldPosition, -900, 500); K = usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 600)
+    n = svoy_uzel(m, 'float3 n = normalize(cross(ddx(W), ddy(W))); return dot(n, K) < 0 ? -n : n;', 3, dict(W=W, K=K), y=500); assert ML.connect_material_property(n, '', P.MP_NORMAL)
+    c = svoy_uzel(m, 'float2 q = L.xz; float nit = .93+.07*sin(q.x*9)*sin(q.y*9); float kr = 1-.25*smoothstep(4, 1, min(min(q.y, 140-q.y), 210-q.x)); return lerp(float3(.93, .62, .015), float3(.0, .105, .46), smoothstep(69.7, 70.3, q.y))*nit*kr;', 3, dict(L=L), y=0); assert ML.connect_material_property(c, '', P.MP_BASE_COLOR)
+    ML.connect_material_property(usel(m, unreal.MaterialExpressionConstant, -200, 150, r=.82), '', P.MP_ROUGHNESS); ML.recompile_material(m); EA.save_loaded_asset(m); instans('Flag', 'M_Flag')
+    R0 = os.path.normpath(os.path.join(ROOT, '..', '..', 'risunki', 'png')); ts = []
+    for f in sorted(os.listdir(R0)):
+        t = unreal.AssetImportTask(); [t.set_editor_property(k, v) for k, v in dict(filename=os.path.join(R0, f), destination_path=TD, automated=True, replace_existing=True, save=False).items()]; ts.append(t)
+    AT.import_asset_tasks(ts)
+    m = novyy('M_Risunok'); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); L = mestnoe(m, 0); u = svoy_uzel(m, 'return float2((L.x+50)/100, 1-L.z/50);', 2, dict(L=L), x=-600)
+    t = usel(m, unreal.MaterialExpressionTextureSampleParameter2D, -350, 0, parameter_name='Kartinka', texture=unreal.load_asset(f'{TD}/T_Risunok_Slava'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR); assert ML.connect_material_expressions(u, '', t, 'UVs') or ML.connect_material_expressions(u, '', t, 'Coordinates')
+    d = usel(m, unreal.MaterialExpressionMaterialFunctionCall, -150, 400); d.set_material_function(unreal.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA')); assert ML.connect_material_expressions(t, 'A', d, 'Alpha Threshold') or ML.connect_material_expressions(t, 'A', d, '')
+    for e, r, q in ((t, 'RGB', P.MP_BASE_COLOR), (d, '', P.MP_OPACITY_MASK), (usel(m, unreal.MaterialExpressionConstant, -150, 600, r=.6), '', P.MP_ROUGHNESS)): assert ML.connect_material_property(e, r, q), q
+    m.set_editor_property('opacity_mask_clip_value', .5); ML.recompile_material(m); EA.save_loaded_asset(m)
+    for q in ts:
+        n = os.path.basename(q.filename)[:-4]; a = unreal.load_asset(f'{TD}/{n}'); a.set_editor_property('srgb', True); a.set_editor_property('lod_group', unreal.TextureGroup.TEXTUREGROUP_WORLD); EA.save_loaded_asset(a); k = n[2:]; instans(k, 'M_Risunok'); i = unreal.load_asset(OLD+k); ML.set_material_instance_texture_parameter_value(i, 'Kartinka', a); EA.save_loaded_asset(i)
+    p = OLD+'Lampa_prozhektora'; i = unreal.load_asset(p) if EA.does_asset_exist(p) else AT.create_asset('MI_Korabl_Lampa_prozhektora', OLD.rsplit('/', 1)[0], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(i, unreal.load_asset(OLD+'Lampa').get_editor_property('parent')); ML.set_material_instance_vector_parameter_value(i, 'Tsvet', unreal.LinearColor(1, .88, .7, 1)); ML.set_material_instance_scalar_parameter_value(i, 'Yarkost', 0); EA.save_loaded_asset(i); print('flag i risunki', len(ts))
 def ekran_tv():
     "M_Ekran_tv: телевизор показывает сменяющиеся кадры. Цвет кадра тот же, что у света TV в BP_Svet_korablya"
     m = novyy('M_Ekran_tv'); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
@@ -162,7 +194,7 @@ d('Paluba_dosk', 'Paluba', 400, Vlazhnost=.42, Pyatna=.5, Relef=1.2)
 d('Kayuta', 'Linoleum', 300, Pyatna=.12, Gryaz=.2, Tsvet=(.5, .3, .15)); d('Koridor Sklad', 'Beton', 300, Pyatna=.25, Gryaz=.45, Relef=1.3); d('Mostik', 'Linoleum', 300, Pyatna=.2, Gryaz=.4)
 d('Medpunkt Stolovaya', 'Plitka', 200, Pyatna=.15, Gryaz=.3)
 d('Mashinnoe Generatornaya Nasosnaya', 'Rifl', 240, Metallichnost=.35, Pyatna=.4, Gryaz=.9, Relef=1.2)
-d('Stena', 'Stal', 300, Metallichnost=.45, Sherokhovatost=1, Pyatna=.05, Gryaz=.12, Iznos=0, Relef=1, Tsvet=(.23, .285, .33)); d('Belyy', 'Kraska', 300, Iznos=.1, Pyatna=.05, Gryaz=.2)
+d('Stena', 'Stal', 300, Metallichnost=.55, Sherokhovatost=1.05, Pyatna=.05, Gryaz=.12, Iznos=0, Relef=1.3, Tsvet=(.3, .325, .35)); d('Belyy', 'Kraska', 300, Iznos=.1, Pyatna=.05, Gryaz=.2)
 d('Stena_belaya', 'Stal', 300, Sherokhovatost=1.1, Iznos=0, Pyatna=.05, Gryaz=.12, Tsvet=(.6, .63, .64))
 d('Lestnitsa', 'Rifl', 240, Metallichnost=.35, Iznos=.1)
 d('Korpus Korpus_seryy Korpus_krasnyy', 'Obshivka', 400, Pyatna=.35, Gryaz=.6, Relef=1.4); d('Bort_temnyy Paluba', 'Kraska', 300, Iznos=.2, Pyatna=.35, Gryaz=.8)

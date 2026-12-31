@@ -19,4 +19,5 @@ for a in AS.get_all_level_actors():
         [c.set_editor_property(k, v) for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=24, source_width=106, source_height=56, attenuation_radius=520, barn_door_angle=88, cast_shadows=True).items()]; print('tv', l, c.get_world_rotation() if hasattr(c, 'get_world_rotation') else '')
 for a in AS.get_all_level_actors():
     if lab(a) == 'Umyvalnik_1': p = a.get_actor_location(); a.set_actor_location(V(-1935, p.y, p.z), False, False)      # место у двери для выключателя
-bp('BP_Sutki', 'Sutki', V(0, 0, 0)); print('veshchi gotovy')
+bp('BP_Sutki', 'Sutki', V(0, 0, 0)); 
+print('veshchi gotovy')
