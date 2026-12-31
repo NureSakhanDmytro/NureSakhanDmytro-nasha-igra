@@ -65,7 +65,8 @@ for i, (n, e, x0, y0, x1, y1) in enumerate(K):
                     if not p+52 < u < q-52: continue
                     stena(u0, u-50, z0, z1); u0 = u+50; ug = 0 if os_ == 'x' else 90; c = V(u, t, z0) if os_ == 'x' else V(t, u, z0)
                     w = predmet(MO+'Stena_okno', f'{n}_okno_{os_}{round(u)}', c, ug, (1, 1, (z1-z0)/238), k=i); w.static_mesh_component.set_material([str(x) for x in w.static_mesh_component.get_material_slot_names()].index('Stena'), unreal.load_asset(m))
-                    naklon = Rot(0, -40, 90 if os_ == 'x' else 180); c = c+V(0, 0, 92*(z1-z0)/238); L = predmet(MO+'Luch_okna', f'{n}_luch_{os_}{round(u)}', c, k=i); L.set_actor_rotation(naklon, False)
+                    naklon = Rot(0, -48, 108);      # тот же угол, что у луны и солнца в svet.py
+                    c = c+V(0, 0, 92*(z1-z0)/238); L = predmet(MO+'Luch_okna', f'{n}_luch_{os_}{round(u)}', c if os_ == 'x' else c-V(26, 0, 0), k=i); L.set_actor_rotation(naklon, False)
                     P = AS.spawn_actor_from_class(unreal.SpotLight, c-unreal.MathLibrary.get_forward_vector(naklon)*25, naklon); P.set_actor_label(f'Komnata_{n}_svet_okna_{os_}{round(u)}'); P.set_folder_path('Korabl/Komnaty'); P.tags = ['Svet_okna']; q1 = P.spot_light_component; q1.set_mobility(unreal.ComponentMobility.MOVABLE); P.set_actor_rotation(naklon, False)
                     [q1.set_editor_property(x, y) for x, y in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=45, use_temperature=True, temperature=8200, attenuation_radius=480, inner_cone_angle=8.5, outer_cone_angle=12.5, cast_shadows=False).items()]; dobavit(P, i, -1, 1)
                 stena(u0, q, z0, z1)

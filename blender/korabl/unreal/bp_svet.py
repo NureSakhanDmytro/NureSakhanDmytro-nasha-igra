@@ -27,7 +27,7 @@ for a in (('Tusklye', 'Array of Actor Object Reference', 'Лампы сосед�
 for a in (('Obshchiy_svet', 'r', 'Множитель всех ламп и неба сразу'), ('Sila_tv', 'r', 'Сила света от телевизора, канделы')): var(b, *a, True)
 var(b, 'V_polumrake', 'r', 'Доля силы ламп в соседних комнатах', True)
 var(b, 'Dalnost_sm', 'r', 'Дальше этого лампы не горят, их всё равно не видно', True)
-B.compile_blueprint(b); unreal.get_default_object(unreal.load_object(None, ob(P)+'_C')).set_editor_property('Dalnost_sm', 1000.0); d = unreal.get_default_object(unreal.load_object(None, ob(P)+'_C')); [d.set_editor_property(k, v) for k, v in dict(Pauza_ot=9.0, Pauza_do=22.0, Tusklee=.15, Sila_lucha=.4, V_polumrake=.4, Obshchiy_svet=.9, Sila_tv=24.0, Nebo_mnozh=1.0, Okna_sila=45.0, Okna_temp=8200.0).items()]
+B.compile_blueprint(b); unreal.get_default_object(unreal.load_object(None, ob(P)+'_C')).set_editor_property('Dalnost_sm', 1000.0); d = unreal.get_default_object(unreal.load_object(None, ob(P)+'_C')); [d.set_editor_property(k, v) for k, v in dict(Pauza_ot=9.0, Pauza_do=22.0, Tusklee=.15, Sila_lucha=.4, V_polumrake=.4, Obshchiy_svet=.9, Sila_tv=24.0, Nebo_mnozh=1.0, Okna_sila=9.0, Okna_temp=7500.0).items()]
 C = lambda *c: ''.join(f'      (`KismetSystemLibrary.ExecuteConsoleCommand` "{x}" null)\n' for x in c)
 MAX = ('sg.GlobalIlluminationQuality 2', 'sg.ReflectionQuality 2', 'sg.ShadowQuality 3', 'sg.PostProcessQuality 3', 'sg.TextureQuality 3', 'sg.EffectsQuality 3', 'sg.ShadingQuality 3', 'r.Lumen.DiffuseIndirect.Allow 1', 'r.Lumen.Reflections.Allow 1', 'r.ScreenPercentage 0')
 SLAB = ('sg.GlobalIlluminationQuality 0', 'sg.ReflectionQuality 0', 'sg.ShadowQuality 1', 'sg.PostProcessQuality 1', 'sg.TextureQuality 1', 'sg.EffectsQuality 1', 'sg.ShadingQuality 1', 'r.Lumen.DiffuseIndirect.Allow 0', 'r.Lumen.Reflections.Allow 0', 'r.ScreenPercentage 60')
@@ -117,7 +117,7 @@ DSL = """(event `Primenit_grafiku`
       ; Окна светят луной или солнцем. В комнате с погашенным светом этот свет заметнее
       (for _ok1 (`self.Okna`)
         (if (not (`Actor.bHidden` (`ActorComponent.GetOwner` _ok1)))
-          (`LightComponent.SetIntensity` _ok1 (* (`self.Okna_sila`) (`KismetMathLibrary.SelectFloat` 3.0 1.0 (`KismetArrayLibrary.Array_Contains` (`self.Vyklyucheny`) (`ActorComponent.GetOwner` _ok1)))))
+          (`LightComponent.SetIntensity` _ok1 (* (`self.Okna_sila`) (`KismetMathLibrary.SelectFloat` 1.5 1.0 (`KismetArrayLibrary.Array_Contains` (`self.Vyklyucheny`) (`ActorComponent.GetOwner` _ok1)))))
           (`LightComponent.SetTemperature` _ok1 (`self.Okna_temp`))))
       ; Телевизор: цвет кадра такой же, как в материале M_Ekran_tv
       (bind _kadr (`KismetMathLibrary.Conv_IntToDouble` (`KismetMathLibrary.FFloor` (/ _t 2.6))))

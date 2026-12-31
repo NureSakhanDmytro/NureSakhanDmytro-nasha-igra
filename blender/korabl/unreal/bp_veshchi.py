@@ -66,20 +66,19 @@ zapisat(P, f"""(event `self.Ispolzovat`
         (`KismetArrayLibrary.Array_RemoveItem` (`{SV}.Vyklyucheny` _s) _l)
         (else (`KismetArrayLibrary.Array_AddUnique` (`{SV}.Vyklyucheny` _s) _l))))))
 """)
+# Луна и солнце светят с одной стороны, под тем же углом падает свет из окон (NAKLON в komnaty.py, поворот DirectionalLight в svet.py)
 # часы: маленькая надпись слева вверху, луна ночью и тусклое солнце днём
 W = KO+'WBP_Chasy'
 if not EAL.does_asset_exist(W): w = EAL.duplicate_asset(KO+'WBP_Grafika', W); B.compile_blueprint(w); EAL.save_asset(W)
 P = KO+'BP_Sutki'; b = bpnew(P, unreal.Actor)
-for a in (('Solntse', 'DirectionalLightComponent Object Reference', 'Главный свет неба: ночью это луна'), ('Svet', 'Actor Object Reference', 'BP_Svet_korablya уровня'), ('Okno', 'UserWidget Object Reference', 'Часы на экране'), ('Den', 'r', '0 ночь, 1 день'), ('Minuta', 'Integer', 'Какая минута уже показана'), ('Sila_luny', 'r', 'Сила луны, берётся с уровня'), ('Povorot_luny', 'Rotator Structure', 'Откуда светит луна, берётся с уровня')): var(b, *a)
-for a in (('Chas', 'r', 'Который час: 6.5 это 6:30. С этого времени начинается игра'), ('Sek_v_chase', 'r', 'Сколько настоящих секунд длится один час игры'), ('Sila_solntsa', 'r', 'Сила солнца днём. Небо в пыли, поэтому солнце тусклое'), ('Nebo_dnyom', 'r', 'Во сколько раз небо днём ярче, чем ночью')): var(b, *a, True)
-B.compile_blueprint(b); d = unreal.get_default_object(gen(P)); [d.set_editor_property(k, v) for k, v in dict(Chas=6.5, Sek_v_chase=90.0, Sila_solntsa=7.0, Nebo_dnyom=1.5, Minuta=-1).items()]
+for a in (('Solntse', 'DirectionalLightComponent Object Reference', 'Главный свет неба: ночью это луна'), ('Svet', 'Actor Object Reference', 'BP_Svet_korablya уровня'), ('Okno', 'UserWidget Object Reference', 'Часы на экране'), ('Den', 'r', '0 ночь, 1 день'), ('Minuta', 'Integer', 'Какая минута уже показана')): var(b, *a)
+for a in (('Chas', 'r', 'Который час: 6.5 это 6:30. С этого времени начинается игра'), ('Sek_v_chase', 'r', 'Сколько настоящих секунд длится один час игры'), ('Sila_luny', 'r', 'Сила луны на палубе. Луна светит еле-еле'), ('Okna_luna', 'r', 'Свет луны из окна, канделы'), ('Sila_solntsa', 'r', 'Сила солнца днём. Небо в пыли, поэтому солнце тусклое'), ('Nebo_dnyom', 'r', 'Множитель рассеянного света неба днём'), ('Nebo_nochyu', 'r', 'Множитель рассеянного света неба ночью: чтобы героя было видно')): var(b, *a, True)
+B.compile_blueprint(b); d = unreal.get_default_object(gen(P)); [d.set_editor_property(k, v) for k, v in dict(Chas=6.5, Sek_v_chase=90.0, Sila_luny=.75, Okna_luna=9.0, Sila_solntsa=7.0, Nebo_dnyom=1.5, Nebo_nochyu=3.0, Minuta=-1).items()]
 SM = lambda a, c: f'(`KismetMathLibrary.MapRangeClamped` (`self.Chas`) {a} {c} 0.0 1.0)'
 zapisat(P, f"""(event `self.ReceiveBeginPlay`
   (for _a (`GameplayStatics.GetAllActorsOfClass` "/Script/Engine.DirectionalLight")
     (bind _c (cast `DirectionalLightComponent` (`Actor.GetComponentByClass` :self _a :ComponentClass "/Script/Engine.DirectionalLightComponent")))
-    (if (> (`LightComponentBase.Intensity` _c) 1.0) (set `self.Solntse` _c)))
-  (set `self.Sila_luny` (`LightComponentBase.Intensity` (`self.Solntse`)))
-  (set `self.Povorot_luny` (`SceneComponent.K2_GetComponentRotation` (`self.Solntse`)))
+    (if (> (`LightComponentBase.Intensity` _c) 0.1) (set `self.Solntse` _c)))
   (set `self.Svet` (`GameplayStatics.GetActorOfClass` "{SV}.BP_Svet_korablya_C"))
   (set `self.Okno` (`|CreateWidget` "{W}.WBP_Chasy_C" (`GameplayStatics.GetPlayerController` 0)))
   (`UserWidget.AddToViewport` (`self.Okno`) 5)
@@ -95,20 +94,16 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
   (bind _dnyom (> (`self.Den`) 0.0))
   (bind _vys (`KismetMathLibrary.Sin` (* 3.14159 (`KismetMathLibrary.MapRangeClamped` (`self.Chas`) 8.0 17.5 0.0 1.0))))
   (`LightComponent.SetIntensity` (`self.Solntse`) (* 0.9 (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` (* 0.15 (`self.Sila_luny`)) (`self.Sila_solntsa`) (`self.Den`)) (* (`self.Sila_luny`) (`KismetMathLibrary.FMax` _luna 0.15)) _dnyom)))
-  (`LightComponent.SetTemperature` (`self.Solntse`) (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` 3300.0 5300.0 _vys) 6700.0 _dnyom))
+  (`LightComponent.SetTemperature` (`self.Solntse`) (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` 3300.0 5300.0 _vys) 7500.0 _dnyom))
   (bind (_s _ok) (cast `{SV}` (`self.Svet`) :!pure true))
   (if _ok
-    (set `{SV}.Nebo_mnozh` _s (`KismetMathLibrary.Lerp` 1.0 (`self.Nebo_dnyom`) (`self.Den`)))
-    (set `{SV}.Okna_sila` _s (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` 12.0 260.0 (`self.Den`)) (* 45.0 (`KismetMathLibrary.FMax` _luna 0.25)) _dnyom))
-    (set `{SV}.Okna_temp` _s (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` 3300.0 5300.0 _vys) 8200.0 _dnyom)))
-  (`KismetMaterialLibrary.SetVectorParameterValue` "{KO}Materialy/MPC_Sutki.MPC_Sutki" "Tsvet_okna" (`KismetMathLibrary.SelectColor` (`KismetMathLibrary.MakeColor` (+ 0.35 (* 2.6 (`self.Den`))) (+ 0.25 (* 2.2 (`self.Den`))) (+ 0.15 (* 1.7 (`self.Den`))) 1.0) (`KismetMathLibrary.MakeColor` (* 0.5 (`KismetMathLibrary.FMax` _luna 0.3)) (* 0.74 (`KismetMathLibrary.FMax` _luna 0.3)) (`KismetMathLibrary.FMax` _luna 0.3) 1.0) _dnyom))
+    (set `{SV}.Nebo_mnozh` _s (`KismetMathLibrary.Lerp` (`self.Nebo_nochyu`) (`self.Nebo_dnyom`) (`self.Den`)))
+    (set `{SV}.Okna_sila` _s (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` 2.0 260.0 (`self.Den`)) (* (`self.Okna_luna`) (`KismetMathLibrary.FMax` _luna 0.25)) _dnyom))
+    (set `{SV}.Okna_temp` _s (`KismetMathLibrary.SelectFloat` (`KismetMathLibrary.Lerp` 3300.0 5300.0 _vys) 7500.0 _dnyom)))
+  (`KismetMaterialLibrary.SetVectorParameterValue` "{KO}Materialy/MPC_Sutki.MPC_Sutki" "Tsvet_okna" (`KismetMathLibrary.SelectColor` (`KismetMathLibrary.MakeColor` (+ 0.08 (* 2.8 (`self.Den`))) (+ 0.06 (* 2.4 (`self.Den`))) (+ 0.04 (* 1.8 (`self.Den`))) 1.0) (`KismetMathLibrary.MakeColor` (* 0.24 (`KismetMathLibrary.FMax` _luna 0.3)) (* 0.29 (`KismetMathLibrary.FMax` _luna 0.3)) (* 0.35 (`KismetMathLibrary.FMax` _luna 0.3)) 1.0) _dnyom))
   (bind _min (`KismetMathLibrary.FFloor` (* 60.0 (`self.Chas`))))
   (if (!= _min (`self.Minuta`))
     (set `self.Minuta` _min)
-    ; Солнце поворачивается раз в минуту игры: каждый поворот заново считает все тени
-    (if _dnyom
-      (`SceneComponent.K2_SetWorldRotation` (`self.Solntse`) (`KismetMathLibrary.MakeRotator` 0.0 (- 0.0 (+ 16.0 (* 24.0 _vys))) (+ -100.0 (* 9.0 (- (`self.Chas`) 12.75)))) false false)
-      (else (`SceneComponent.K2_SetWorldRotation` (`self.Solntse`) (`self.Povorot_luny`) false false)))
     (bind (_w _wok) (cast `{W}` (`self.Okno`) :!pure true))
     (if _wok
       (`TextBlock.SetText` (`{W}.Zagolovok` _w) (`|FormatText` "{{H}}:{{M}}" (`KismetTextLibrary.Conv_IntToText` (`KismetMathLibrary.Divide_IntInt` _min 60) false false 2 324) (`KismetTextLibrary.Conv_IntToText` (`KismetMathLibrary.Percent_IntInt` _min 60) false false 2 324)))

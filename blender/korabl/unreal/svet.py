@@ -53,7 +53,7 @@ for l in [a for a in AS.get_all_level_actors() if a.get_actor_label().startswith
 if not [a for a in AS.get_all_level_actors() if a.get_class().get_name() == 'BP_Svet_korablya_C']: a = AS.spawn_actor_from_class(unreal.load_object(None, '/Game/NashaIgra/Korabl/BP_Svet_korablya.BP_Svet_korablya_C'), V(0, 0, 0)); a.set_actor_label('Svet_upravlenie_'); a.set_folder_path('Korabl/Svet')
 # 4. небо: пасмурный северный день
 S = N['DirectionalLight'].light_component if hasattr(N['DirectionalLight'], 'light_component') else N['DirectionalLight'].get_component_by_class(unreal.DirectionalLightComponent)
-komp(S, intensity=3.6, use_temperature=True, temperature=6700, light_source_angle=4); komp(N['Podsvetka'].get_component_by_class(unreal.DirectionalLightComponent), intensity=.25, use_temperature=True, temperature=9000); komp(N['SkyLight'].get_component_by_class(unreal.SkyLightComponent), intensity=1.15)
+komp(S, intensity=.75, use_temperature=True, temperature=7500, light_source_angle=4, specular_scale=.4); N['DirectionalLight'].set_actor_rotation(Rot(0, -48, 108), False); komp(N['Podsvetka'].get_component_by_class(unreal.DirectionalLightComponent), intensity=0); komp(N['SkyLight'].get_component_by_class(unreal.SkyLightComponent), intensity=1.15)
 # 5. глаз привыкает к тёплым лампам: белое остаётся белым
 s = N['PostProcessVolume'].get_editor_property('settings')
 for k, v in dict(white_temp=5800, bloom_intensity=.5, film_grain_intensity=.05, vignette_intensity=.35, ambient_occlusion_intensity=.6).items(): s.set_editor_property('override_'+k, True); s.set_editor_property(k, v)
