@@ -307,10 +307,24 @@ def _(g):
     g.cyl((0, 0, 0), (0, 0, 640), 17, 'Belyy', 8); g.box(-8, 8, -130, 130, 480, 492, 'Belyy'); g.ball((0, 0, 645), (13, 13, 13), 'Lampa', 12, 8); g.cyl((22, 0, 560), (30, 0, 560), 16, 'Lampa')
     for y in (-120, 120): g.cyl((0, y, 486), (-60, y*1.2, 0), 1.5, 'Chernyy', n=6)
     for z in range(40, 470, 35): g.cyl((18, -14, z), (18, 14, z), 2, 'Metall', n=6)
-@item('Flagshtok')
+@item('Flagshtok')       # только древко, полотнище отдельно: SM_Flag_ukrainy, его качает ветром материал M_Flag
 def _(g):
-    g.cyl((0, 0, 0), (-25, 0, 300), 4, 'Belyy', 3); V = [[g.bm.verts.new((-20-i*13+j*1.0, 7*math.sin(i*.9), 285-j*62)) for i in range(10)] for j in range(2)]
-    for i in range(9): g.face([V[0][i], V[0][i+1], V[1][i+1], V[1][i]], 'Truba_sinyaya', True); g.face([V[1][i], V[1][i+1], V[0][i+1], V[0][i]], 'Truba_sinyaya', True)
+    g.cyl((0, 0, 0), (0, 0, 420), 4.5, 'Belyy', 3); g.cyl((0, 0, 0), (0, 0, 10), 14, 'Belyy', n=20); g.ball((0, 0, 424), (7, 7, 7), 'Latun', 16, 10); g.pipe([(5, 0, 30), (6.5, 0, 410)], .5, 'Metall')
+    for z in (40, 262, 400): g.cyl((0, 0, z), (0, 0, z+4), 6, 'Metall', n=16)
+@item('Flag_ukrainy')    # полотнище 210x140 вдоль +X от древка, частая сетка для ветра
+def _(g):
+    n, m = 48, 24; v = [[g.bm.verts.new((210*i/n, 0, 140*j/m)) for i in range(n+1)] for j in range(m+1)]
+    for j in range(m):
+        for i in range(n): g.face([v[j][i], v[j][i+1], v[j+1][i+1], v[j+1][i]], 'Flag', True)
+@item('Prozhektor')      # палубный прожектор, светит вдоль +Y и вверх на 50 градусов
+def _(g):
+    q, a = ('X', 50), (0, 0, 34); g.cyl((0, 0, 0), (0, 0, 4), 13, 'Bort_temnyy', n=24)
+    for x in (-15, 15): g.box(x-1.5, x+1.5, -4, 4, 4, 38, 'Bort_temnyy', .5)
+    g.box(-15, 15, -4, 4, 3, 7, 'Bort_temnyy', .5); t = bmesh.new(); bmesh.ops.create_cone(t, cap_ends=True, segments=28, radius1=9, radius2=13, depth=24); R = Matrix.Translation(a) @ Matrix.Rotation(math.radians(-90+50), 4, 'X'); g.join(t, R, 'Metall', True)
+    t = bmesh.new(); bmesh.ops.create_cone(t, cap_ends=True, segments=28, radius1=11.4, radius2=11.4, depth=1); g.join(t, R @ Matrix.Translation((0, 0, 12.2)), 'Lampa_prozhektora', True)
+@item('Risunok')         # рисунок краской на стене 100x50, лицом к +Y. Картинку берёт материал M_Risunok
+def _(g):
+    v = [g.bm.verts.new(p) for p in ((-50, 0, 0), (50, 0, 0), (50, 0, 50), (-50, 0, 50))]; g.face(v[::-1], 'Risunok')
 @item('Krug')
 def _(g):
     for i in range(24):

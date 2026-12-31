@@ -30,7 +30,7 @@ def predmet(mesh, name, p, yaw=0, sc=None, mat=None, k=None):
     return a
 def kub(name, x0, y0, z0, x1, y1, z1, mat, k=None): return predmet('/Engine/BasicShapes/Cube', name, V((x0+x1)/2, (y0+y1)/2, (z0+z1)/2), sc=((x1-x0)/100, (y1-y0)/100, (z1-z0)/100), mat=mat, k=k)
 dveri = [(a.get_actor_location(), lab(a)) for a in A if lab(a).startswith('Vykhod_') and abs(a.get_actor_location().y) < 700]
-kryshki = []
+kryshki, STENY = [], {}
 for i, (n, e, x0, y0, x1, y1) in enumerate(K):
     if n.startswith('pustota'): kryshki.append(None); continue
     z0, z1 = NIZ[e], POL[e]+318; m = MI+('Stena' if e < 2 else 'Stena_belaya'); j = 0
@@ -48,7 +48,7 @@ for i, (n, e, x0, y0, x1, y1) in enumerate(K):
         snaruzhi = (os_ == 'x' and at == -560) or naruzhu; bort = snaruzhi or at in (1200, -435)      # за этой стороной больше нет комнат
         if not bort and n in PROHOD: continue
         z1 = POL[e]+(318 if bort else SREDNYAYA); okon = max(1, round((a1-a0)/300)) if snaruzhi and e and n != 'mostik' else 0
-        otr.sort(); t = otr[0][2] if otr else at; s = a0
+        otr.sort(); t = otr[0][2] if otr else at; s = a0; STENY[n, os_] = t
         def stena(p, q, za, zb):
             global j
             if q-p < 3: return
@@ -68,10 +68,14 @@ for i, (n, e, x0, y0, x1, y1) in enumerate(K):
                     naklon = Rot(0, -48, 108);      # тот же угол, что у луны и солнца в svet.py
                     c = c+V(0, 0, 92*(z1-z0)/238); L = predmet(MO+'Luch_okna', f'{n}_luch_{os_}{round(u)}', c if os_ == 'x' else c-V(26, 0, 0), k=i); L.set_actor_rotation(naklon, False)
                     P = AS.spawn_actor_from_class(unreal.SpotLight, c-unreal.MathLibrary.get_forward_vector(naklon)*25, naklon); P.set_actor_label(f'Komnata_{n}_svet_okna_{os_}{round(u)}'); P.set_folder_path('Korabl/Komnaty'); P.tags = ['Svet_okna']; q1 = P.spot_light_component; q1.set_mobility(unreal.ComponentMobility.MOVABLE); P.set_actor_rotation(naklon, False)
-                    [q1.set_editor_property(x, y) for x, y in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=45, use_temperature=True, temperature=8200, attenuation_radius=480, inner_cone_angle=8.5, outer_cone_angle=12.5, cast_shadows=False).items()]; dobavit(P, i, -1, 1)
+                    [q1.set_editor_property(x, y) for x, y in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=45, use_temperature=True, temperature=8200, attenuation_radius=480, inner_cone_angle=8.5, outer_cone_angle=12.5, cast_shadows=True).items()]; dobavit(P, i, -1, 1)
                 stena(u0, q, z0, z1)
             s = max(s, q)
     kryshki.append(None)
+# рисунки и надписи команды краской и фломастером: комната, стена (x дальняя, y правая), место вдоль стены от угла, высота низа над полом, размер, картинка из blender/risunki
+for n, os_, u, z, s, kart in (('kayuta_1', 'x', 52, 190, .92, 'Flag_kraska'), ('kayuta_1', 'x', 250, 180, .88, 'Slava'), ('kayuta_1', 'y', 250, 80, 1, 'Dni'), ('kayuta_2', 'x', 52, 190, .92, 'Vdoma'), ('kayuta_2', 'x', 250, 185, .88, 'Flag_flomaster'), ('kayuta_3', 'x', 52, 190, .92, 'Razom'), ('kayuta_3', 'x', 250, 185, .88, 'Flag_kraska'),
+        ('kayuta_4', 'x', 52, 190, .92, 'Mamo'), ('kayuta_4', 'x', 250, 185, .88, 'Nadiya'), ('kayuta_4', 'y', 250, 80, 1, 'Flag_flomaster'), ('kayuta_5', 'x', 52, 190, .92, 'Vesna'), ('kayuta_5', 'x', 250, 185, .88, 'Flag_kraska'), ('kubrik', 'x', 230, 160, 1.2, 'Flag_kraska'), ('kubrik', 'y', 250, 75, 1.2, 'Slava'), ('kayuta_5', 'y', 250, 80, 1, 'Dim')):
+    i = NOM[n]; _, e, x0, y0, x1, y1 = K[i]; t = STENY[n, os_]; predmet(MO+'Risunok', f'{n}_risunok_{kart}', V(x0+u, t+8.4, POL[e]+z) if os_ == 'x' else V(t-8.4, y0+u, POL[e]+z), 0 if os_ == 'x' else 90, (s, 1, s), MI+'Risunok_'+kart, i)
 # перекрытия: у каждой комнаты своё
 for i, (n, e, x0, y0, x1, y1) in enumerate(K):
     z0 = NIZ[e]; kryshki[i] = kub(f'{n}_krysha', x0+1, y0+1, z0-8, x1-1, y1-1, z0-5, '/Game/NashaIgra/Korabl/Materialy/M_Krysha'); kryshki[i].static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE); kan = unreal.LightingChannels(); kan.set_editor_property('channel0', False); kan.set_editor_property('channel1', True); kryshki[i].static_mesh_component.set_editor_property('lighting_channels', kan)   # лампы комнаты не светят на перекрытие

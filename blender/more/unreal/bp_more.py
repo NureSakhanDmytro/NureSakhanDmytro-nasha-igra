@@ -1,6 +1,11 @@
 # Собирает BP_More: сила волн то растёт, то падает, шум моря на палубе громкий, внутри глухой. Ставит его на L_Korabl вместо старых плоских плит
 import unreal, os
 exec(open(os.path.normpath(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), '..', 'blender', 'korabl', 'unreal', 'bp_obshchee.py')), encoding='utf8').read())
+# качка: камера медленно кренится, море наклоняется навстречу. Сам корабль стоит на месте, поэтому люди и стрелки ходят как раньше
+KP, KRUTIT, KREN = '/Game/NashaIgra/Korabl/More/BP_Kachka', .55, .8          # скорость крена в радианах в секунду (волна раз в 11 секунд) и наклон в градусах
+q = bpnew(KP, unreal.MatineeCameraShake); B.compile_blueprint(q); d = unreal.get_default_object(gen(KP)); o = lambda a, f: unreal.FOscillator(amplitude=a, frequency=f, initial_offset=unreal.InitialOscillatorOffset.EOO_OFFSET_ZERO)
+d.set_editor_property('oscillation_duration', -1.0); d.set_editor_property('oscillation_blend_in_time', 4.0); d.set_editor_property('single_instance', True)
+r = d.get_editor_property('rot_oscillation'); r.set_editor_property('roll', o(KREN, KRUTIT)); d.set_editor_property('rot_oscillation', r); l = d.get_editor_property('loc_oscillation'); l.set_editor_property('z', o(9, .83)); d.set_editor_property('loc_oscillation', l); unreal.EditorAssetLibrary.save_asset(KP)
 P = '/Game/NashaIgra/Korabl/More/BP_More'; b = bpnew(P, unreal.Actor)
 chast(b, unreal.StaticMeshComponent, 'Voda'); chast(b, unreal.AudioComponent, 'Shum')
 for a in (('M_voda', 'MaterialInstanceDynamic Object Reference', 'Материал воды'), ('Shtorm', 'r', 'Сила волн сейчас: 0 почти тихо, 1 сильные волны'), ('Gromko', 'r', 'Громкость сейчас, меняется плавно'), ('Srez', 'r', 'Выше этой частоты море не слышно, внутри корабля звук глухой')): var(b, *a)
@@ -13,13 +18,17 @@ zapisat(P, """(event `self.ReceiveBeginPlay`
   (set `self.M_voda` (`PrimitiveComponent.CreateDynamicMaterialInstance` (`self.Voda`) 0 null "None"))
   (set `self.Srez` 1200.0)
   (`AudioComponent.SetLowPassFilterEnabled` (`self.Shum`) true)
-  (`AudioComponent.SetVolumeMultiplier` (`self.Shum`) 0.01))
+  (`AudioComponent.SetVolumeMultiplier` (`self.Shum`) 0.01)
+  (`PlayerCameraManager.StartCameraShake` (`GameplayStatics.GetPlayerCameraManager` 0) "/Game/NashaIgra/Korabl/More/BP_Kachka.BP_Kachka_C" 1.0))
 
 (event `self.ReceiveTick` (params (DeltaSeconds))
   ; Несколько медленных качаний вместе: сильные волны приходят не по расписанию
   (bind _t (* (`GameplayStatics.GetTimeSeconds`) (`self.Skorost_smeny`)))
   (set `self.Shtorm` (`KismetMathLibrary.FClamp` (+ 0.55 (+ (* 0.3 (`KismetMathLibrary.Sin` (* _t 0.13))) (+ (* 0.22 (`KismetMathLibrary.Sin` (+ 1.0 (* _t 0.051)))) (* 0.16 (`KismetMathLibrary.Sin` (+ 2.0 (* _t 0.31))))))) 0.05 1.0))
   (`MaterialInstanceDynamic.SetScalarParameterValue` (`self.M_voda`) "Shtorm" (`self.Shtorm`))
+  ; Море качается против корабля: наклон в такт с камерой и медленный подъём
+  (bind _v (`GameplayStatics.GetTimeSeconds`))
+  (`SceneComponent.K2_SetRelativeLocationAndRotation` (`self.Voda`) (`KismetMathLibrary.MakeVector` 0.0 0.0 (* 14.0 (`KismetMathLibrary.Sin` (* _v 0.83)))) (`KismetMathLibrary.MakeRotator` (* 0.7 (`KismetMathLibrary.Sin` (* _v 0.55))) (* 0.25 (`KismetMathLibrary.Sin` (* _v 0.37))) 0.0) false false)
   (bind _g (`GameplayStatics.GetPlayerPawn` 0))
   (if (`KismetSystemLibrary.IsValid` _g)
     (bind (_x _y _z) (`KismetMathLibrary.BreakVector` (`Actor.K2_GetActorLocation` :self _g)))

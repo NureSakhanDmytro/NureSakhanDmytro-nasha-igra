@@ -19,4 +19,8 @@ for a in AS.get_all_level_actors():
         [c.set_editor_property(k, v) for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=24, source_width=106, source_height=56, attenuation_radius=520, barn_door_angle=88, cast_shadows=True).items()]; print('tv', l, c.get_world_rotation() if hasattr(c, 'get_world_rotation') else '')
 for a in AS.get_all_level_actors():
     if lab(a) == 'Umyvalnik_1': p = a.get_actor_location(); a.set_actor_location(V(-1935, p.y, p.z), False, False)      # место у двери для выключателя
-bp('BP_Sutki', 'Sutki', V(0, 0, 0)); print('veshchi gotovy')
+bp('BP_Sutki', 'Sutki', V(0, 0, 0)); 
+for a in AS.get_all_level_actors():                         # флаги Украины: у борта рядом с капитаном, на носу и на корме. Место груза X 1760..1960, Y -460..-200 не занимать
+    if lab(a).startswith(('Flagshtok_', 'Flag_ukrainy')): AS.destroy_actor(a)
+for i, (x, y, r) in enumerate(((2080, 250, 8), (3105, 0, 180), (-2955, 0, 0))): bp('BP_Flag', f'Flag_ukrainy_{i+1}', V(x, y, 0), r)
+print('veshchi gotovy')
