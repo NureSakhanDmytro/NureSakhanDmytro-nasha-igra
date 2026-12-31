@@ -2,7 +2,9 @@ Name,Uroven,Kto,X,Y,Z,Povorot,Delo,Sek_ot,Sek_do,S_kem,Beseda
 Povar_1,L_Korabl,Povar,-1450,436,-330,90,Meshaet,12,18,None,None
 Povar_2,L_Korabl,Povar,-1281,440,-330,90,Rubit,8,12,None,None
 Povar_3,L_Korabl,Povar,-1450,436,-330,90,Meshaet,6,9,None,None
-Povar_4,L_Korabl,Povar,-1165,235,-330,-90,Dostayot,5,5,None,None
+Povar_4,L_Korabl,Povar,-1158,262,-330,-90,Dostayot,2,2,None,None
+Povar_4a,L_Korabl,Povar,-1152,236,-330,-90,Smotrit,5,8,None,None
+Povar_4b,L_Korabl,Povar,-1152,236,-330,-90,Dostayot,5,5,None,None
 Povar_5,L_Korabl,Povar,-1183,440,-330,90,Moet,4,8,None,None
 Povar_6,L_Korabl,Povar,-1281,440,-330,90,Rubit,8,12,None,None
 Dizelist_1,L_Korabl,Dizelist,-803,250,-670,180,Shchitok,12,12,None,None

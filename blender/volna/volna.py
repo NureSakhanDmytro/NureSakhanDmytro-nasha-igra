@@ -19,7 +19,7 @@ def save(name, verts, faces, uvs):
     print('MODEL', name, len(verts), len(faces))
 
 # Вода: сетка, где U идёт вдоль борта, а V от подошвы волны до кончика гребня
-NU, NV = 72, 60
+NU, NV = 160, 120
 verts = [(0, (i/NU-.5)*100, j/NV*100) for j in range(NV+1) for i in range(NU+1)]
 uv = [(i/NU, j/NV) for j in range(NV+1) for i in range(NU+1)]
 W = NU+1
@@ -28,7 +28,7 @@ save('Volna', verts, faces, [uv])
 
 # Капли: все лежат в нуле, у каждой четыре случайных числа в двух картах UV
 random.seed(7); verts, faces, u0, u1 = [], [], [], []
-for _ in range(340):
+for _ in range(900):
     b = len(verts); a, c = (random.random(), random.random()), (random.random(), random.random())
     verts += [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
     faces += [(b+p, b+q, b+r) for p, q, r in ((0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5))]
@@ -36,17 +36,18 @@ for _ in range(340):
 save('Bryzgi', verts, faces, [u0, u1])
 
 # Звук удара: он в самом начале записи, потом шипит стекающая вода
-SR = 44100; T = 4.2; n = int(SR*T); t = np.arange(n)/SR; rng = np.random.default_rng(3)
+SR = 44100; T = 7.5; n = int(SR*T); t = np.arange(n)/SR; rng = np.random.default_rng(3)
 def band(lo, hi):
     f = np.fft.rfftfreq(n, 1/SR); s = np.fft.rfft(rng.standard_normal(n))
     s *= 1/(1+(lo/np.maximum(f, 1))**4) * 1/(1+(f/hi)**4); x = np.fft.irfft(s, n); return x/np.abs(x).max()
 UDAR = 0
 after = np.maximum(t-UDAR, 0); hit = (t >= UDAR)*(1-np.exp(-after*90))
 crash = band(90, 1800)*hit*np.exp(-after*3.2)
-fizz = band(1800, 8000)*hit*np.exp(-after*1.5)*(.75+.25*np.sin(2*np.pi*(3*t+.4*np.sin(5*t))))
+fizz = band(1800, 8000)*hit*(np.exp(-after*1.5)+.32*np.exp(-after*.45))*(.75+.25*np.sin(2*np.pi*(3*t+.4*np.sin(5*t))))
+stok = band(300, 2400)*hit*np.clip(after/1.2, 0, 1)*np.exp(-after*.5)   # вода стекает по борту
 thump = np.sin(2*np.pi*(62*after-9*after**2))*hit*np.exp(-after*9)
-x = 1.0*crash+.38*fizz+.5*thump
-x *= np.clip((T-t)/.6, 0, 1); x = np.tanh(1.3*x/np.abs(x).max())*.85
+x = 1.0*crash+.38*fizz+.5*thump+.3*stok
+x *= np.clip((T-t)/2, 0, 1); x = np.tanh(1.3*x/np.abs(x).max())*.85
 def zapisat(name, x):
     with wave.open(f'{OUT}/{name}.wav', 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype('<i2').tobytes())

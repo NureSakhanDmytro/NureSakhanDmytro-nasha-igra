@@ -258,6 +258,13 @@ g.save('Truba_verkh')
 def item(name):
     def d(f): g = G(); f(g); g.save(name)
     return d
+def lofty(g, kol, mat, n=36, dno=True, verkh=False):
+    "Гладкая форма по кольцам (x, y, радиус x, радиус y, z)"
+    rr = [[g.bm.verts.new((x+a*math.cos(math.tau*k/n), y+b*math.sin(math.tau*k/n), z)) for k in range(n)] for x, y, a, b, z in kol]
+    for p, q in zip(rr, rr[1:]):
+        for k in range(n): m = (k+1) % n; g.face([p[k], p[m], q[m], q[k]], mat, True)
+    if dno: g.face(rr[0][::-1], mat)
+    if verkh: g.face(rr[-1], mat)
 @item('Brashpil')
 def _(g):
     g.box(-110, 110, -170, 170, 0, 14, 'Metall', 3)
@@ -332,7 +339,7 @@ def _(g):
     for x in (-42, 42):
         for y in (-98, 98): g.box(x-3, x+3, y-3, y+3, 0, 165, 'Metall', 1)
     for z in (30, 112):
-        g.box(-44, 44, -100, 100, z, z+10, 'Derevo', 2); g.box(-40, 40, -96, 96, z+10, z+24, 'Matras', 5); g.box(-41, 41, -30, 96, z+16, z+29, 'Tkan_sinyaya', 5); g.box(-28, 28, -92, -56, z+23, z+34, 'Belyy', 5)
+        g.box(-44, 44, -100, 100, z, z+10, 'Derevo', 2); g.box(-40, 40, -96, 96, z+10, z+24, 'Matras', 5); g.box(-41, 41, -30, 96, z+16, z+29, 'Tkan_sinyaya', 5); g.box(-28, 28, -92, -56, z+23, z+34, 'Polotno', 5)
         g.box(-44, 44, -101, -97, z, z+34, 'Derevo'); g.box(-44, 44, 97, 101, z, z+26, 'Derevo')
     g.box(40, 44, -60, 40, 140, 146, 'Metall', 1); g.box(-40, 40, -90, 90, 3, 28, 'Derevo', 2)
     for x in (43, 49): pass
@@ -340,7 +347,7 @@ def _(g):
     for z in (25, 55, 85, 115): g.cyl((48, 56, z), (48, 92, z), 2.2, 'Metall', n=8)
 @item('Koyka1')
 def _(g):
-    g.box(-48, 48, -102, 102, 0, 32, 'Derevo', 3); g.box(-45, 45, -98, 98, 32, 48, 'Matras', 5); g.box(-46, 46, -30, 98, 38, 54, 'Tkan_krasnaya', 5); g.box(-30, 30, -94, -56, 47, 60, 'Belyy', 6); g.box(-48, 48, -105, -100, 0, 85, 'Derevo', 3)
+    g.box(-48, 48, -102, 102, 0, 32, 'Derevo', 3); g.box(-45, 45, -98, 98, 32, 48, 'Matras', 5); g.box(-46, 46, -30, 98, 38, 54, 'Tkan_krasnaya', 5); g.box(-30, 30, -94, -56, 47, 60, 'Polotno', 6); g.box(-48, 48, -105, -100, 0, 85, 'Derevo', 3)
 @item('Stol_stul')       # письменный стол у стены -Y и стул
 def _(g):
     g.box(-55, 55, -30, 30, 71, 76, 'Derevo_svet', 1.5); g.box(-53, -20, -28, 28, 0, 71, 'Derevo', 1)
@@ -377,12 +384,28 @@ def _(g):
     g.box(-100, 100, -34, 34, 0, 86, 'Belyy', 1.5); g.box(-103, 103, -37, 37, 86, 91, 'Nerzhaveyka', 1.5); g.box(-82, -32, -22, 22, 89, 92, 'Bort_temnyy', 1); g.pipe([(-57, -28, 91), (-57, -28, 112), (-57, -10, 114)], 2, 'Nerzhaveyka')
     for x in (-50, 0, 50): g.box(x-23, x+23, 33, 36, 8, 80, 'Nerzhaveyka', 1)
     g.box(20, 62, -16, 12, 91, 94, 'Derevo_svet', 1); g.cyl((32, 0, 94), (32, 0, 101), 7, 'Tkan_krasnaya'); g.cyl((80, 0, 91), (80, 0, 107), 10, 'Metall')
-@item('Kholodilnik')
+@item('Kholodilnik')     # белый холодильник, морозилка сверху закрыта, внизу полки с едой. Дверца отдельно, её открывает BP_Kholodilnik
 def _(g):
-    g.box(-38, 38, -36, 36, 0, 118, 'Nerzhaveyka', 3); g.box(-35, 35, 35, 39, 6, 114, 'Nerzhaveyka', 2); g.cyl((-28, 42, 40), (-28, 42, 90), 2.4, 'Bort_temnyy', n=8)
+    E = 'Emal'; g.box(-38, 38, -36, -31, 5, 172, E, 2); g.box(-38, -33, -36, 35, 5, 172, E, 2); g.box(33, 38, -36, 35, 5, 172, E, 2); g.box(-37, 37, -35, 35, 5, 13, E, 1); g.box(-37, 37, -35, 35, 116, 121, E, 1); g.box(-38, 38, -36, 35, 168, 173, E, 2)
+    for x in (-32, 32):
+        for y in (-28, 28): g.cyl((x, y, 0), (x, y, 6), 3, 'Chernyy', n=10)
+    g.box(-36, 36, 30, 33, 1.5, 6, 'Chernyy'); g.box(-37.5, 37.5, 35.5, 42, 122, 172, E, 2.2); g.box(-36, 36, 34, 36, 124, 170, 'Rezina_seraya'); g.box(-30, -26, 42, 46, 126, 150, 'Khrom', 1.4); g.box(-10, 10, 41.8, 42.4, 160, 164, 'Khrom', .2)
+    for z in (42, 68, 92): g.box(-33, 33, -30, 28, z, z+1, 'Steklo'); g.box(-33, 33, 27, 29, z-.5, z+1.8, 'Emal', .4)
+    g.box(-31, 31, -26, 27, 14, 32, 'Steklo'); g.box(-12, 12, -29, -24, 110, 115.5, 'Lampa_kholodilnika', 1)
+    for x, y, r in ((-20, 4, 8), (-3, 0, 7), (14, 6, 8.5), (24, -8, 6)): g.ball((x, y, 15+r), (r, r, r*.9), 'Eda_zelen' if r > 7.5 else 'Eda_tomat', 14, 9)      # овощи в ящике
+    g.cyl((-20, -4, 43), (-20, -4, 60), 11, 'Khrom', n=24); g.cyl((-20, -4, 60), (-20, -4, 61.5), 11.6, 'Khrom', n=24); g.cyl((-20, -4, 61.5), (-20, -4, 64), 2, 'Chernyy', n=10); g.box(2, 27, -14, 14, 43, 53, 'Eda_myaso', 3)
+    for i, c in enumerate(('Eda_moloko', 'Eda_moloko', 'Eda_tomat')): g.box(-29+i*10, -21+i*10, -2, 8, 69, 87, c, .8)
+    g.box(4, 28, -12, 12, 69, 76, 'Eda_syr', 1.5)
+    for i in range(4): g.cyl((-24+i*13, 2, 93), (-24+i*13, 2, 105), 5, ('Eda_tomat', 'Eda_syr', 'Eda_zelen', 'Eda_myaso')[i], n=16); g.cyl((-24+i*13, 2, 105), (-24+i*13, 2, 107), 5.3, 'Khrom', n=16)
+@item('Kholodilnik_dver') # начало координат в петле: слева спереди
+def _(g):
+    g.box(0, 75, 0, 6.5, 14, 119, 'Emal', 2.2); g.box(1.5, 73.5, -1.5, .5, 15.5, 117.5, 'Rezina_seraya'); g.box(4, 71, -2, .5, 18, 115, 'Emal', .5); g.box(64, 68, 6.5, 11, 84, 114, 'Khrom', 1.4)
+    for z in (24, 56, 86): g.box(6, 69, -11, -2, z, z+1.5, 'Emal', .5); g.box(6, 69, -11.5, -10.5, z, z+7, 'Steklo')
+    for i in range(5): g.cyl((13+i*12, -6, 25.5), (13+i*12, -6, 45), 3.6, ('Eda_moloko', 'Eda_zelen', 'Eda_tomat')[i % 3], n=14); g.cyl((13+i*12, -6, 45), (13+i*12, -6, 51), 1.6, 'Khrom', n=10)
+    for i in range(6): g.ball((14+i*9.5, -6.5, 91), (3.1, 3.1, 4), 'Eda_syr' if i % 2 else 'Eda_moloko', 12, 8)
 @item('Kushetka')
 def _(g):
-    g.box(-44, 44, -98, 98, 42, 50, 'Metall', 2); g.box(-42, 42, -96, 96, 50, 64, 'Belyy', 5); g.box(-43, 43, -20, 96, 56, 68, 'Metall_goluboy', 5); g.box(-28, 28, -92, -58, 63, 74, 'Belyy', 6)
+    g.box(-44, 44, -98, 98, 42, 50, 'Metall', 2); g.box(-42, 42, -96, 96, 50, 64, 'Polotno', 5); g.box(-43, 43, -20, 96, 56, 68, 'Metall_goluboy', 5); g.box(-28, 28, -92, -58, 63, 74, 'Polotno', 6)
     for x in (-38, 38):
         for y in (-90, 90): g.cyl((x, y, 0), (x, y, 42), 3, 'Metall', n=8)
     g.cyl((52, -88, 0), (52, -88, 165), 2, 'Metall', n=8); g.box(46, 58, -92, -84, 138, 160, 'Belyy', 2)
@@ -391,10 +414,38 @@ def _(g):
     g.box(-45, 45, -20, 20, 0, 118, 'Belyy', 2); g.box(-40, 40, 19, 22, 55, 112, 'Steklo', 1); g.box(-40, 40, 19, 22, 6, 50, 'Belyy', 1); g.box(-4, 4, 21, 24, 15, 41, 'Korpus_krasnyy'); g.box(-13, 13, 21, 24, 24, 32, 'Korpus_krasnyy')
 @item('Umyvalnik')
 def _(g):
-    g.box(-32, 32, -24, 24, 62, 84, 'Belyy', 6); g.box(-24, 24, -14, 18, 82, 85, 'Metall_goluboy', 2); g.cyl((0, 0, 0), (0, 0, 62), 9, 'Belyy'); g.pipe([(0, -20, 84), (0, -20, 100), (0, -6, 100)], 2, 'Nerzhaveyka'); g.box(-26, 26, -26, -23, 105, 119, 'Steklo')
+    lofty(g, [(0, 0, 9, 9, 62), (0, 0, 20, 16, 66), (0, 0, 29, 22, 74), (0, 0, 31.5, 24, 82), (0, 0, 31, 23.5, 84), (0, 2, 25, 17, 83.5), (0, 2, 22, 14.5, 77), (0, 2, 10, 8, 71), (0, 2, .5, .5, 70.5)], 'Keramika'); g.cyl((0, 2, 71), (0, 2, 72), 2.4, 'Khrom', n=14); lofty(g, [(0, 0, 11, 11, 0), (0, 0, 8, 8, 8), (0, 0, 7.5, 7.5, 50), (0, 0, 9.5, 9.5, 63)], 'Keramika'); g.pipe([(0, -20, 84), (0, -20, 100), (0, -6, 100)], 2, 'Nerzhaveyka'); g.box(-26, 26, -26, -23, 105, 119, 'Steklo')
 @item('Unitaz')
 def _(g):
-    g.cyl((0, 0, 0), (0, 4, 38), 15, 'Belyy', 20); g.cyl((0, 6, 38), (0, 6, 43), 22, 'Belyy'); g.box(-20, 20, -28, -14, 34, 78, 'Belyy', 4)
+    K = 'Keramika'; lofty(g, [(0, 2, 12.5, 20, 0), (0, 2, 12.5, 20, 3), (0, 1, 11, 17.5, 8), (0, 2, 11.5, 18, 18), (0, 5, 15, 22, 28), (0, 7, 18.5, 26, 36), (0, 7.5, 19, 26.5, 39), (0, 7.5, 18, 25.5, 40.5), (0, 8, 13.5, 20, 40), (0, 8, 12.5, 18.5, 34), (0, 5, 8, 11, 24), (0, 3, 5, 7, 20)], K)
+    lofty(g, [(0, 3, 6.8, 9.4, 22.5), (0, 3, .1, .1, 22.5)], 'Voda_v_unitaze', dno=False); lofty(g, [(0, 8, 13, 19.5, 41), (0, 7.5, 19.5, 27, 41), (0, 7.5, 19.8, 27.3, 42.5), (0, 7.5, 18.5, 26, 44), (0, 8, 14, 20.5, 44), (0, 8, 13, 19.5, 41)], 'Emal', dno=False)
+    t = bmesh.new(); bmesh.ops.create_cone(t, cap_ends=True, segments=36, radius1=1, radius2=1, depth=1); g.join(t, Matrix.Translation((0, -14.5, 65)) @ Matrix.Rotation(math.radians(82), 4, 'X') @ Matrix.Diagonal((19, 22, 2.4, 1)), 'Emal', True)
+    g.box(-19.5, 19.5, -30, -17.5, 40, 78, K, 4); g.box(-20.5, 20.5, -31, -16.5, 77, 82, K, 2); g.cyl((0, -24, 82), (0, -24, 83.2), 3.2, 'Khrom', n=20); g.box(-14, 14, -20, -8, 36, 41, K, 2); g.pipe([(-17, -28, 45), (-24, -28, 45), (-24, -31, 30)], .9, 'Khrom')
+@item('Kabinki')          # две кабинки 220x140, спиной к стене -Y. Дверцы приоткрыты
+def _(g):
+    P, S = 'Plastik_kabinki', 'Khrom'
+    for x in (-108, 0, 108):
+        g.box(x-1.4, x+1.4, 0, 138, 14, 142, P, .5)
+        for y in (20, 118): g.cyl((x, y, 0), (x, y, 15), 1.8, S, n=12); g.cyl((x, y, 0), (x, y, 1.2), 3.6, S, n=16)
+    g.box(-110, 110, 135.5, 139.5, 142, 146, S, .8)
+    for x0, ug in ((-107, 20), (1, 98)):
+        for a, b in ((x0, x0+19), (x0+87, x0+106)): g.box(a, b, 136, 139, 14, 142, P, .4)
+        c = (x0+19.5, 137.5, 0)                                             # петля дверцы слева
+        for q in ((x0+20, x0+86, 136.2, 138.8, 16, 140, P, .5), (x0+76, x0+83, 138.8, 141, 84, 92, S, .5), (x0+78, x0+81, 141, 146, 86, 89, S, .5), (x0+76.5, x0+82.5, 138.8, 140, 95, 101, 'Zelenyy' if ug > 40 else 'Korpus_krasnyy', .3), (x0+50, x0+54, 132, 136.2, 122, 125, S, .6)): g.box(*q, rot=('Z', ug), at=c)
+        for z in (32, 122): g.cyl((x0+19.5, 137.5, z), (x0+19.5, 137.5, z+9), 1.5, S, n=10)
+        x = x0+100; g.box(x+3, x+6.5, 62, 76, 66, 69, S, .5); g.cyl((x-1, 63, 64), (x-1, 75, 64), 5.4, 'Polotno', n=22); g.cyl((x-1, 60, 64), (x-1, 78, 64), 1.2, S, n=8)      # бумага
+        g.cyl((x0+11, 14, 0), (x0+11, 14, 14), 4.6, 'Emal', n=18); g.cyl((x0+11, 14, 12), (x0+11, 14, 40), 1, S, n=8)                                  # ёршик
+@item('Pissuar')          # спиной к стене -Y, рядом перегородка
+def _(g):
+    K = 'Keramika'; n = 20; H = [(56, 16, 30), (62, 17, 29), (72, 17, 24), (84, 16.5, 19), (96, 15, 15.5), (104, 12, 12)]
+    for (z0, a0, d0), (z1, a1, d1) in zip(H, H[1:]):                        # вогнутая спинка
+        def ryad(z, a, d, t): return [g.bm.verts.new((-(a+t)*math.cos(math.pi*k/n), max(.2, 3.5-t+(d-3.5)*(1-math.sin(math.pi*k/n))), z)) for k in range(n+1)]
+        v0, v1, w0, w1 = ryad(z0, a0, d0, 0), ryad(z1, a1, d1, 0), ryad(z0, a0, d0, 3), ryad(z1, a1, d1, 3)
+        for k in range(n): g.face([v0[k+1], v0[k], v1[k], v1[k+1]], K, True); g.face([w0[k], w0[k+1], w1[k+1], w1[k]], K, True)
+        for k in (0, n): q = [w0[k], w1[k], v1[k], v0[k]]; g.face(q if k == 0 else q[::-1], K, True)
+    g.box(-13, 13, 0, 12, 102, 108, K, 4); lofty(g, [(0, 9, 6, 8, 34), (0, 12, 11, 12, 38), (0, 15, 16.5, 16, 46), (0, 16.5, 19.5, 17.5, 55), (0, 16.8, 20, 18, 60), (0, 16.8, 18.5, 16.5, 61.5), (0, 16.8, 16, 14, 60), (0, 15, 13, 11.5, 52), (0, 13, 7, 6, 45), (0, 13, .5, .5, 44)], K)
+    g.cyl((0, 13, 45), (0, 13, 46), 3.6, 'Khrom', n=16); g.cyl((0, 7, 108), (0, 7, 126), 1.4, 'Khrom', n=12); g.cyl((0, 7, 126), (0, 7, 131), 3.4, 'Khrom', n=18); g.cyl((0, 3, 128), (0, 13, 128), 2, 'Khrom', n=14); g.cyl((0, 8, 34), (0, 8, 22), 3.4, 'Khrom', n=14); g.pipe([(0, 8, 24), (0, 1, 24)], 2, 'Khrom')
+    g.box(33.6, 36.4, 0, 44, 48, 132, 'Plastik_kabinki', .8); g.box(32.6, 37.4, 0, 3, 46, 134, 'Khrom', .6)
 @item('Dush')
 def _(g):
     g.box(-45, 45, -45, 45, 0, 10, 'Belyy', 3); g.box(-45, -42, -45, 45, 10, 119, 'Metall_goluboy'); g.box(-45, 45, -45, -42, 10, 119, 'Metall_goluboy'); g.pipe([(-30, -40, 60), (-30, -40, 185), (-30, -22, 188)], 2, 'Nerzhaveyka'); g.cyl((-30, -20, 188), (-30, -18, 182), 9, 'Nerzhaveyka')
@@ -416,7 +467,7 @@ def _(g):
         for y in (-24, 24): g.box(x-3, x+3, y-3, y+3, 0, 38, 'Derevo')
     g.box(-24, 14, -16, 10, 43, 45, 'Belyy'); g.cyl((32, 8, 43), (32, 8, 53), 5, 'Belyy')
 @item('Televizor')
-def _(g): g.box(-70, 70, -20, 20, 0, 46, 'Derevo', 2); g.box(-20, 20, -8, 8, 46, 50, 'Chernyy'); g.box(-58, 58, -5, 5, 50, 116, 'Chernyy', 2); g.box(-54, 54, 5, 6.5, 54, 112, 'Ekran')
+def _(g): g.box(-70, 70, -20, 20, 0, 46, 'Derevo', 2); g.box(-20, 20, -8, 8, 46, 50, 'Chernyy'); g.box(-58, 58, -5, 5, 50, 116, 'Chernyy', 2); g.box(-54, 54, 5, 6.5, 54, 112, 'Ekran_tv')
 @item('Stiralka')
 def _(g): g.box(-32, 32, -32, 32, 0, 88, 'Belyy', 3); g.cyl((0, 31, 46), (0, 37, 46), 22, 'Metall'); g.cyl((0, 35, 46), (0, 39, 46), 16, 'Steklo'); g.box(-28, 28, 31, 34, 74, 84, 'Metall_goluboy', 1)
 @item('Veshalka')        # куртки экспедиции на стене -Y
@@ -545,5 +596,50 @@ def _(g): g.box(0, 112, -3, 3, 4, 119, 'Metall_goluboy', 1.5); g.cyl((98, -7, 62
 def _(g): g.cyl((0, 0, 40), (0, 0, 84), 9, 'Korpus_krasnyy'); g.cyl((0, 0, 84), (0, 0, 94), 4, 'Chernyy'); g.pipe([(0, 0, 90), (12, 0, 88), (12, 0, 60)], 1.8, 'Chernyy')
 @item('Gromkogovoritel')
 def _(g): g.box(-12, 12, -4, 10, 0, 30, 'Belyy', 3); g.cyl((0, 9, 15), (0, 13, 15), 9, 'Bort_temnyy', n=16)
+@item('Lampa_bort')      # корабельный светильник на стене, стена в X=0, решётка вдоль Z
+def _(g):
+    g.box(0, 5, -13, 13, -19, 19, 'Metall', 3); g.ball((5, 0, 0), (11, 9, 15), 'Lampa', 20, 12)
+    for y in (-6, 0, 6): g.pipe([(4, y, -18), (15-abs(y)*.35, y, -13), (18-abs(y)*.45, y, 0), (15-abs(y)*.35, y, 13), (4, y, 18)], .9, 'Bort_temnyy', 6)
+    for z in (-7, 7): g.pipe([(4, -11, z), (13, -8, z), (17, 0, z), (13, 8, z), (4, 11, z)], .9, 'Bort_temnyy', 6)
+    g.box(0, 17, -14, 14, 19, 22, 'Bort_temnyy', 1)
+@item('Lampa_perenoska') # рабочий прожектор на треноге, светит вдоль +X
+def _(g):
+    for k in range(3):
+        a = math.radians(120*k+60); g.cyl((0, 0, 62), (34*math.cos(a), 34*math.sin(a), 0), 1.8, 'Zheltyy', n=8)
+    g.cyl((0, 0, 50), (0, 0, 128), 2, 'Metall', n=10); g.box(-7, 7, -20, 20, 118, 146, 'Zheltyy', 2); g.box(6, 9, -17, 17, 121, 143, 'Lampa', 1); g.pipe([(-3, -20, 132), (-3, -24, 150), (-3, 24, 150), (-3, 20, 132)], 1.2, 'Chernyy')
+    g.pipe([(-6, 0, 120), (-22, 6, 40), (-46, 10, 2), (-90, -14, 1.5)], 1, 'Chernyy', 6)
+@item('Lampa_potolok')  # плафон на потолке каюты и луч под ним. Ноль там, где стоит источник света
+def _(g):
+    g.cyl((0, 0, 18), (0, 0, 24), 7, 'Bort_temnyy', n=16); g.cyl((0, 0, 8), (0, 0, 20), 1.6, 'Metall', n=8); g.cyl((0, 0, 9), (0, 0, 3), 5, 'Bort_temnyy', 13, n=20); g.ball((0, 0, 1), (9, 9, 7), 'Lampa', 16, 10)
+    for k in range(4): a = math.tau*k/4; g.pipe([(12*math.cos(a), 12*math.sin(a), 3), (10*math.cos(a), 10*math.sin(a), -6), (0, 0, -10)], .6, 'Bort_temnyy', 5)
+    n, m = 40, 10; rr = [[g.bm.verts.new(((13+137*j/m)*math.cos(math.tau*i/n), (13+137*j/m)*math.sin(math.tau*i/n), -2-270*j/m)) for i in range(n)] for j in range(m+1)]
+    for j in range(m):
+        for i in range(n): k = (i+1) % n; g.face([rr[j][i], rr[j+1][i], rr[j+1][k], rr[j][k]], 'Luch', True)
+@item('Stena_okno')     # кусок стены 100x238 с круглым окном насквозь, стена в Y -8..8, центр окна на высоте 92
+def _(g):
+    R, c = 33, 92; U = sorted([math.tau*k/48 for k in range(48)]+[math.atan2(b, a) % math.tau for a, b in ((50, 146), (-50, 146), (-50, -92), (50, -92))]); n = len(U)   # углы куска входят в веер, поэтому щелей нет
+    def kr(r, y): return [g.bm.verts.new((r*math.cos(u), y, c+r*math.sin(u))) for u in U]
+    def ram(y):
+        o = []
+        for u in U: a, b = math.cos(u), math.sin(u); t = min(50/abs(a) if abs(a) > 1e-6 else 1e9, (146 if b > 0 else c)/abs(b) if abs(b) > 1e-6 else 1e9); o.append(g.bm.verts.new((a*t, y, c+b*t)))
+        return o
+    v, z = kr(R, 8), kr(R, -8); V1, Z1 = ram(8), ram(-8)
+    for k in range(n):
+        m = (k+1) % n; g.face([V1[k], V1[m], v[m], v[k]], 'Stena'); g.face([Z1[m], Z1[k], z[k], z[m]], 'Stena'); g.face([v[k], v[m], z[m], z[k]], 'Stena', True)
+    g.box(-50, 50, -8, 8, 236, 238, 'Stena')
+    a = [kr(R+7, 11), kr(R-2, 11), kr(R-2, -9), kr(R+7, 7.5)]
+    for q, w in ((a[1], a[0]), (a[2], a[1]), (a[0], a[3])):
+        for k in range(n): m = (k+1) % n; g.face([q[k], q[m], w[m], w[k]], 'Latun', True)
+    for k in range(8): b = math.tau*k/8; g.cyl(((R+3)*math.cos(b), 9, c+(R+3)*math.sin(b)), ((R+3)*math.cos(b), 13, c+(R+3)*math.sin(b)), 1.8, 'Metall', n=8)
+    g.face(kr(R-2, 0), 'Steklo_okna')
+@item('Luch_okna')      # свет из окна: столб вдоль +X
+def _(g):
+    n, m = 32, 8; rr = [[g.bm.verts.new((300*j/m, (29+22*j/m)*math.cos(math.tau*i/n), (29+22*j/m)*math.sin(math.tau*i/n))) for i in range(n)] for j in range(m+1)]
+    for j in range(m):
+        for i in range(n): k = (i+1) % n; g.face([rr[j][i], rr[j+1][i], rr[j+1][k], rr[j][k]], 'Luch_okna', True)
+@item('Vyklyuchatel')     # выключатель на стойке с кабелем, спиной к стене -Y
+def _(g):
+    g.cyl((0, 1.6, 0), (0, 1.6, 104), 1.2, 'Metall', n=10); g.box(-5, 5, 0, 1.2, 98, 124, 'Metall', .3); g.box(-4.6, 4.6, 1, 4.6, 102, 118, 'Emal', 1); g.box(-2.4, 2.4, 4.2, 6, 106, 114, 'Emal', .7); g.box(-.7, .7, 5.6, 6.3, 111.5, 113, 'Korpus_krasnyy', .2)
+    for z in (20, 60): g.box(-2.6, 2.6, 0, 3.2, z, z+2.4, 'Metall', .3)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'korabl.blend'))
 print('GOTOVO')
