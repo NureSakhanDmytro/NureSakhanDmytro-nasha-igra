@@ -29,9 +29,10 @@ def predmet(mesh, name, p, yaw=0, sc=None, mat=None, k=None, v=1):
     return a
 def kub(name, x0, y0, z0, x1, y1, z1, mat, k=None, v=1): return predmet('/Engine/BasicShapes/Cube', name, V((x0+x1)/2, (y0+y1)/2, (z0+z1)/2), sc=((x1-x0)/100, (y1-y0)/100, (z1-z0)/100), mat=mat, k=k, v=v)
 dveri = [(a.get_actor_location(), lab(a)) for a in A if lab(a).startswith('Vykhod_') and abs(a.get_actor_location().y) < 700]
+OSI = {}
 def dymka(a, os_=0, mat='Dymka'):
     "Полупрозрачная стена поверх спрятанной. os_: 'x' стена вдоль X, 'y' вдоль Y"
-    c = a.static_mesh_component; c.set_editor_property('overlay_material', unreal.load_asset(MI+mat)); c.set_default_custom_primitive_data_float(0, {'x': 1, 'y': 2}.get(os_, 0))
+    OSI[a.get_name()] = os_; c = a.static_mesh_component; c.set_editor_property('overlay_material', unreal.load_asset(MI+mat)); c.set_default_custom_primitive_data_float(0, {'x': 1, 'y': 2}.get(os_, 0))
 kryshki, STENY, STOIT = [], {}, {}      # STOIT: где на каждой линии стена уже есть, чтобы у соседних комнат не было двух одинаковых
 for i, (n, e, x0, y0, x1, y1) in enumerate(K):
     if n.startswith('pustota'): kryshki.append(None); continue
@@ -100,6 +101,24 @@ for a in A:                                                                # н�
             if x and x.get_name() == 'MI_Korabl_Belyy': a.static_mesh_component.set_material(q, unreal.load_asset(MI+'Stena_belaya')); print('stal', lab(a))
 for a in A:                                                                # низ стен, надстройка и кабинки в туалете
     if isinstance(a, unreal.StaticMeshActor) and lab(a).startswith(('Stena_', 'Nadstroyka_niz', 'Rubka_niz', 'Kabinki_')) and '_verkh' not in lab(a): b = a.get_actor_bounds(False)[1]; dymka(a, 0 if not lab(a).startswith('Stena_') else 'x' if b.y < 9 else 'y', 'Dymka_kabinok' if lab(a).startswith('Kabinki_') else 'Dymka')
+def kraya():
+    "Сообщает дымке, где стена начинается и кончается: у дверей и углов она тает, на стыках кусков нет"
+    linii = {}
+    for a in AS.get_all_level_actors():
+        c = a.static_mesh_component if isinstance(a, unreal.StaticMeshActor) else None; o_ = c and c.get_editor_property('overlay_material')
+        if not o_ or o_.get_name() != 'MI_Korabl_Dymka': continue
+        o, b = a.get_actor_bounds(False); w = OSI.get(a.get_name())
+        if not w: continue
+        t, s, r = (o.y, o.x, b.x) if w == 'x' else (o.x, o.y, b.y); linii.setdefault((yarus(o.z), w, round(t/24), (o.z-b.z)-POL[yarus(o.z)] > 200), []).append([s-r, s+r, c])
+    for v in linii.values():
+        v.sort(key=lambda q: q[0]); g = []
+        for q in v:
+            if g and q[0] < g[-1][1]+12: g[-1][1] = max(g[-1][1], q[1]); g[-1][2].append(q[2])
+            else: g.append([q[0], q[1], [q[2]]])
+        for p, q, cs in g:
+            for c in cs: c.set_default_custom_primitive_data_float(1, p); c.set_default_custom_primitive_data_float(2, q)
+    print('linii sten', len(linii))
+kraya()
 # плафоны и лучи под потолочными лампами
 for a in A:
     l = lab(a)
