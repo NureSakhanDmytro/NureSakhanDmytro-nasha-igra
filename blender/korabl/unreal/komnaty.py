@@ -79,8 +79,13 @@ for i, (n, e, x0, y0, x1, y1) in enumerate(K):
         est.append((a0, a1))
     kryshki.append(None)
 # рисунки и надписи команды краской и фломастером: комната, стена (x дальняя, y правая), место вдоль стены от угла, высота низа над полом, размер, картинка из blender/risunki
-for n, os_, u, z, s, kart in (('kayuta_1', 'x', 52, 180, .98, 'Flag_kraska'), ('kayuta_1', 'x', 250, 178, .96, 'Slava'), ('kayuta_1', 'y', 250, 72, 1.25, 'Dni'), ('kayuta_2', 'x', 52, 180, .98, 'Vdoma'), ('kayuta_2', 'x', 250, 178, .96, 'Flag_flomaster'), ('kayuta_3', 'x', 52, 180, .98, 'Razom'), ('kayuta_3', 'x', 250, 178, .96, 'Flag_kraska'),
-        ('kayuta_4', 'x', 52, 180, .98, 'Mamo'), ('kayuta_4', 'x', 250, 178, .96, 'Nadiya'), ('kayuta_4', 'y', 250, 72, 1.25, 'Flag_flomaster'), ('kayuta_5', 'x', 52, 180, .98, 'Vesna'), ('kayuta_5', 'x', 250, 178, .96, 'Flag_kraska'), ('kubrik', 'x', 230, 160, 1.2, 'Flag_kraska'), ('kubrik', 'y', 250, 72, 1.3, 'Slava'), ('kayuta_5', 'y', 250, 72, 1.25, 'Dim')):
+D, N_ = 1.7, 62     # флаги городов: размер и высота на низкой стене между каютами
+for n, os_, u, z, s, kart in (('kayuta_1', 'x', 52, 180, .98, 'Flag_kraska'), ('kayuta_1', 'x', 250, 178, .96, 'Slava'), ('kayuta_1', 'y', 180, N_, D, 'Kharkiv'), ('kayuta_1', 'y', 320, 72, 1.25, 'Dni'),
+        ('kayuta_2', 'x', 52, 180, .98, 'Vdoma'), ('kayuta_2', 'x', 250, 178, .96, 'Flag_flomaster'), ('kayuta_2', 'y', 180, N_, D, 'Kyiv'), ('kayuta_2', 'y', 320, N_, D, 'Dnipro'),
+        ('kayuta_3', 'x', 52, 180, .98, 'Razom'), ('kayuta_3', 'x', 250, 178, .96, 'Flag_kraska'), ('kayuta_3', 'y', 180, N_, D, 'Zakarpattya'), ('kayuta_3', 'y', 320, N_, D, 'Kherson'),
+        ('kayuta_4', 'x', 52, 180, .98, 'Mamo'), ('kayuta_4', 'x', 250, 178, .96, 'Nadiya'), ('kayuta_4', 'y', 180, N_, D, 'Krym'), ('kayuta_4', 'y', 320, N_, D, 'Odesa'),
+        ('kayuta_5', 'x', 52, 180, .98, 'Vesna'), ('kayuta_5', 'x', 250, 178, .96, 'Flag_kraska'), ('kayuta_5', 'y', 180, N_, D, 'Lviv'), ('kayuta_5', 'y', 320, 72, 1.25, 'Dim'),
+        ('kubrik', 'x', 230, 128, 1.2, 'Flag_kraska'), ('kubrik', 'x', 230, 215, 1.15, 'Slava'), ('kubrik', 'y', 250, N_, D, 'Mykolaiv'), ('kubrik', 'y', 380, N_, D, 'Mariupol')):
     i = NOM[n]; _, e, x0, y0, x1, y1 = K[i]; t = STENY[n, os_]; predmet(MO+'Risunok', f'{n}_risunok_{kart}', V(x0+u, t+8.4, POL[e]+z) if os_ == 'x' else V(t-8.4, y0+u, POL[e]+z), 0 if os_ == 'x' else 90, (s, 1, s), MI+'Risunok_'+kart, i)
 # перекрытия: у каждой комнаты своё
 for i, (n, e, x0, y0, x1, y1) in enumerate(K):

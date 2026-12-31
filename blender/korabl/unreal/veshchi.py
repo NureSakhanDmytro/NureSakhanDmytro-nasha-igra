@@ -21,9 +21,6 @@ for a in AS.get_all_level_actors():
 for a in AS.get_all_level_actors():
     if lab(a) == 'Umyvalnik_1': p = a.get_actor_location(); a.set_actor_location(V(-1935, p.y, p.z), False, False)      # место у двери для выключателя
 bp('BP_Sutki', 'Sutki', V(0, 0, 0)); 
-for a in AS.get_all_level_actors():                         # флаги Украины: у борта рядом с капитаном, на носу и на корме. Место груза X 1760..1960, Y -460..-200 не занимать
-    if lab(a).startswith(('Flagshtok_', 'Flag_ukrainy')): AS.destroy_actor(a)
-for i, (x, y, r) in enumerate(((2080, 250, 8), (3105, 0, 180), (-2955, 0, 0))): bp('BP_Flag', f'Flag_ukrainy_{i+1}', V(x, y, 0), r)
 # кладовка под трапом на палубу (средний ярус): решётка с дверью на замке, за ней бочки и ящики. Герой туда не заходит, его держат Pregrada_Trap_seredina
 T = V(-700, -360, -340)
 for i, (m, x, y, z, r, s, mt) in enumerate((('Reshetka_trap', 0, 0, 0, 0, 1, ''), ('Bochka', 352, 30, 0, 0, .95, ''), ('Yashchik', 350, -28, 0, 3, .92, ''), ('Yashchik', 352, -30, 58, -6, .75, ''), ('Bochka', 290, 30, 0, 40, .95, 'Korpus_krasnyy'), ('Bochka', 288, -28, 0, 15, .95, ''), ('Yashchik', 286, 28, 86, 8, .8, ''), ('Yashchik', 226, -28, 0, -4, .9, ''), ('Yashchik', 226, 31, 0, 5, .85, ''), ('Yashchik', 230, -26, 57, 12, .6, ''), ('Kanaty', 160, -26, 0, 90, .5, ''), ('Yashchik', 168, 34, 0, -9, .65, ''))):
