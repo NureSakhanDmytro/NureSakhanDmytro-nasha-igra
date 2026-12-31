@@ -1,5 +1,5 @@
-# Собирает меню настроек: окно WBP_Nastroyki, BP_Nastroyki, сохранение Zapis_nastroek и громкость музыки отдельно от звуков.
-# Запуск из редактора, плагины ToolsetRegistry, EditorToolset, BlueprintToolsets. Можно запускать сколько угодно раз: окно собирается заново
+# Собирает меню настроек с вкладками «Звук», «Изображение», «Управление»: окно WBP_Nastroyki, BP_Nastroyki, сохранение Zapis_nastroek и громкость музыки отдельно от звуков.
+# Запуск из редактора, плагины ToolsetRegistry, EditorToolset, BlueprintToolsets. Можно запускать сколько угодно раз: окно собирается заново. Сначала klavishi.py и korabl/unreal/bp_svet.py
 import unreal, os
 KOR = os.path.normpath(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), '..', 'blender'))
 exec(open(os.path.join(KOR, 'korabl', 'unreal', 'bp_obshchee.py'), encoding='utf8').read())
@@ -41,13 +41,16 @@ koren = vid(u.Overlay, 'Koren'); koren.set_editor_property('visibility', u.Slate
 tekst('Podskazka', koren, 'Esc или Tab: настройки', 15, True, peremennaya=True, horizontal_alignment=HA.H_ALIGN_LEFT, vertical_alignment=VA.V_ALIGN_TOP, padding=u.Margin(28, 158, 0, 0))
 menyu = vid(u.Overlay, 'Menyu', koren, True, horizontal_alignment=HA.H_ALIGN_FILL, vertical_alignment=VA.V_ALIGN_FILL); menyu.set_editor_property('visibility', u.SlateVisibility.COLLAPSED)
 t = vid(u.Border, 'Ten', menyu, horizontal_alignment=HA.H_ALIGN_FILL, vertical_alignment=VA.V_ALIGN_FILL); t.set_editor_property('brush_color', u.LinearColor(0, 0, 0, .45))
-r = vid(u.SizeBox, 'Razmer', menyu, horizontal_alignment=HA.H_ALIGN_CENTER, vertical_alignment=VA.V_ALIGN_CENTER); shirina(r, 700.0)
+r = vid(u.SizeBox, 'Razmer', menyu, horizontal_alignment=HA.H_ALIGN_CENTER, vertical_alignment=VA.V_ALIGN_CENTER); shirina(r, 760.0)
 l = vid(u.Border, 'List', r); l.set_editor_property('brush_color', u.LinearColor(.012, .02, .032, .94)); l.set_editor_property('padding', u.Margin(40, 28, 40, 30))
 st = vid(u.VerticalBox, 'Stolbik', l)
-tekst('Zagolovok', st, 'Настройки', 30, True, padding=u.Margin(0, 0, 0, 10))
-razdel = lambda n, t: tekst(n, st, t, 15, True, GOL, padding=u.Margin(0, 16, 0, 6))
+tekst('Zagolovok', st, 'Настройки', 30, True, padding=u.Margin(0, 0, 0, 14))
+vkl = vid(u.HorizontalBox, 'Vkladki', st, padding=u.Margin(0, 0, 0, 16))
+vys = vid(u.SizeBox, 'Vysota', st); vys.set_editor_property('override_height_override', True); vys.set_editor_property('height_override', 470.0)     # одна высота у всех вкладок, чтобы окно не прыгало
+sw = vid(u.WidgetSwitcher, 'Stranitsy', vys, True); zvuk, ekran, upr = (vid(u.VerticalBox, 'Stranitsa_'+n, sw) for n in ('zvuk', 'ekran', 'upravlenie')); st_okna = st; st = zvuk
+PAD = 9
 def ryad(n, nazvanie):
-    h = vid(u.HorizontalBox, 'Ryad_'+n, st, n == 'Kachestvo', padding=u.Margin(0, 5, 0, 5)); tekst('Imya_'+n, h, nazvanie, size=FILL, vertical_alignment=VA.V_ALIGN_CENTER); return h
+    h = vid(u.HorizontalBox, 'Ryad_'+n, st, n == 'Ekran', padding=u.Margin(0, PAD, 0, PAD)); tekst('Imya_'+n, h, nazvanie, size=FILL, vertical_alignment=VA.V_ALIGN_CENTER); return h
 def polzunok(n, nazvanie):
     h = ryad(n, nazvanie); b = vid(u.SizeBox, 'Shir_'+n, h, vertical_alignment=VA.V_ALIGN_CENTER); shirina(b, 260.0)
     s = vid(u.Slider, 'Polzunok_'+n, b, True); [s.set_editor_property(k, v) for k, v in dict(value=1.0, step_size=.05, is_focusable=False, slider_bar_color=u.LinearColor(.25, .33, .42, 1), slider_handle_color=u.LinearColor(1, 1, 1, 1)).items()]
@@ -60,22 +63,39 @@ def knopka(n, kuda, t, razmer=17, **kw):
 def vybor(n, nazvanie):
     h = ryad(n, nazvanie); knopka('Nazad_'+n, h, '<'); b = vid(u.SizeBox, 'Shir_'+n, h, vertical_alignment=VA.V_ALIGN_CENTER); shirina(b, 230.0)
     c = tekst('Skolko_'+n, b, '', peremennaya=True); c.set_editor_property('justification', u.TextJustify.CENTER); knopka('Vpered_'+n, h, '>')
-razdel('Razdel_zvuk', 'ЗВУК'); [polzunok(*a) for a in (('Obshchaya', 'Общая громкость'), ('Muzyka', 'Музыка'), ('Zvuki', 'Звуки'))]
-razdel('Razdel_ekran', 'ИЗОБРАЖЕНИЕ'); vybor('Kachestvo', 'Качество графики'); vybor('Ekran', 'Экран')
-razdel('Razdel_klavishi', 'УПРАВЛЕНИЕ')
-KL = (('W A S D или стрелки', 'Идти'), ('Shift', 'Бежать'), ('Пробел', 'Прыгнуть'), ('E', 'Взять, поговорить, чинить (держать)'), ('1, 2, 3', 'Выбрать ответ в разговоре'), ('P', 'Надеть или снять куртку'),
-      ('Правая кнопка мыши', 'Повернуть камеру'), ('Колёсико мыши', 'Приблизить или отдалить'), ('G', 'Сменить качество графики'), ('Esc или Tab', 'Открыть или закрыть настройки'))
-h = vid(u.HorizontalBox, 'Klavishi', st); tekst('Klavishi_kakie', h, '\n'.join(a for a, _ in KL), 15, True, padding=u.Margin(0, 0, 28, 0)); tekst('Klavishi_chto', h, '\n'.join(b for _, b in KL), 15, cvet=(.8, .84, .9))
-knopka('Zakryt', st, 'Вернуться в игру', 17, padding=u.Margin(0, 24, 0, 0))
-for a in (('Obshchaya', 'r', 'Общая громкость, от 0 до 1'), ('Muzyka', 'r', 'Громкость музыки, от 0 до 1'), ('Zvuki', 'r', 'Громкость звуков, от 0 до 1'), ('Ekran', 'i', '0: весь экран, 1 и дальше: окно, чем больше число, тем больше окно'), ('Otkryto', 'b', 'Меню открыто, игра на паузе'),
+for i, t in enumerate(('Звук', 'Изображение', 'Управление')): knopka(f'Vkladka_{i}', vkl, t, 18, size=FILL, padding=u.Margin(0, 0, 0 if i == 2 else 8, 0))
+[polzunok(*a) for a in (('Obshchaya', 'Общая громкость'), ('Muzyka', 'Музыка'), ('Zvuki', 'Звуки'))]
+st = vid(u.VerticalBox, 'Grafika', ekran, True); vybor('Kachestvo', 'Общее качество'); tekst('Pro_kachestvo', st, '', 14, cvet=(.6, .68, .78), peremennaya=True, padding=u.Margin(0, 0, 0, 12))
+CHASTI = (('Teni', 'Тени', 'ие'), ('Kartinka', 'Качество картинки', 'ое'), ('Tekstury', 'Текстуры', 'ие')); [vybor(*a[:2]) for a in CHASTI]
+st = ekran; vybor('Ekran', 'Экран')
+# Управление. Имена дел те же, что в klavishi.py. InputKeySelector ловит клавишу, а её название пишет наш текст поверх него
+DELA = (('Vverkh', 'Идти вверх'), ('Vniz', 'Идти вниз'), ('Vlevo', 'Идти влево'), ('Vpravo', 'Идти вправо'), ('Beg', 'Бежать'), ('Pryzhok', 'Прыгнуть'), ('Ispolzovat', 'Взять, поговорить, чинить'), ('Kurtka', 'Надеть или снять куртку'), ('Kamera', 'Повернуть камеру'), ('Grafika', 'Сменить качество графики'))
+NELZYA = ('One', 'Two', 'Three', 'Escape', 'Tab', 'Up', 'Down', 'Left', 'Right', 'MouseScrollUp', 'MouseScrollDown', 'MouseWheelAxis')
+def klyuch(k): x = u.Key(); x.import_text(k); return x
+st = upr; PAD = 2
+for n, t in DELA:
+    b = vid(u.SizeBox, 'Shir_kl_'+n, ryad('kl_'+n, t), vertical_alignment=VA.V_ALIGN_CENTER); shirina(b, 270.0); b.set_editor_property('override_height_override', True); b.set_editor_property('height_override', 32.0); o = vid(u.Overlay, 'Sloy_'+n, b)
+    k = vid(u.InputKeySelector, 'Klavisha_'+n, o, True, horizontal_alignment=HA.H_ALIGN_FILL, vertical_alignment=VA.V_ALIGN_FILL)
+    for a, v in dict(allow_modifier_keys=True, allow_gamepad_keys=False, key_selection_text=' ', no_key_specified_text=' ', escape_keys=[klyuch('Escape'), klyuch('Tab')]).items(): k.set_editor_property(a, v)
+    y = k.get_editor_property('widget_style').copy()
+    for a, c in (('normal', (.07, .11, .17)), ('hovered', (.14, .22, .32)), ('pressed', (.05, .08, .12))): q = y.get_editor_property(a).copy(); q.set_editor_property('tint_color', cv(*c)); y.set_editor_property(a, q)
+    k.set_editor_property('widget_style', y)
+    c = tekst('Nazvana_'+n, o, '', 16, True, peremennaya=True, horizontal_alignment=HA.H_ALIGN_CENTER, vertical_alignment=VA.V_ALIGN_CENTER); c.set_editor_property('visibility', u.SlateVisibility.HIT_TEST_INVISIBLE)
+tekst('Soobshchenie', upr, '', 15, True, GOL, peremennaya=True, padding=u.Margin(0, 10, 0, 8))
+h = vid(u.HorizontalBox, 'Niz_upravleniya', upr); c = tekst('Pro_klavishi', h, 'Стрелки: тоже идти. Колёсико: ближе и дальше.\n1, 2, 3: ответы. Esc или Tab: эти настройки.', 14, cvet=(.6, .68, .78), size=FILL, vertical_alignment=VA.V_ALIGN_CENTER)
+knopka('Kak_bylo', h, 'Вернуть как было', 15, vertical_alignment=VA.V_ALIGN_CENTER)
+knopka('Zakryt', st_okna, 'Вернуться в игру', 17, padding=u.Margin(0, 18, 0, 0))
+for a in (('Obshchaya', 'r', 'Общая громкость, от 0 до 1'), ('Muzyka', 'r', 'Громкость музыки, от 0 до 1'), ('Zvuki', 'r', 'Громкость звуков, от 0 до 1'), ('Ekran', 'i', '0: весь экран, 1 и дальше: окно, чем больше число, тем больше окно'), ('Otkryto', 'b', 'Меню открыто, игра на паузе'), ('Dela', 'Array of Name', 'Дела, для которых можно выбрать клавишу'), ('Nazvaniya', 'Array of String', 'Как эти дела называются на экране, порядок как в Dela'), ('Staraya', 'Key Structure', 'Какая клавиша была у дела до смены'), ('Nelzya', 'Array of Key Structure', 'Клавиши, которые нужны самой игре: их назначить нельзя'),
           ('Kursor_byl', 'b', 'Был ли виден курсор до меню')): var(w, *a)
 UM.compile_widget_blueprint(w)
+KNOPKI = [a+x for x in ('Kachestvo', 'Teni', 'Kartinka', 'Tekstury', 'Ekran') for a in ('Nazad_', 'Vpered_')]+['Vkladka_0', 'Vkladka_1', 'Vkladka_2', 'Kak_bylo', 'Zakryt']
 graf = str(unreal.ToolsetRegistry.execute_tool('BlueprintToolsets.BlueprintDslToolset', 'Read', json.dumps(dict(assetPath=ob(W), scope='EventGraph'))).get_editor_property('value'))
-for n, e, c in [('Polzunok_'+x, e, u.Slider) for x in ('Obshchaya', 'Muzyka', 'Zvuki') for e in ('OnValueChanged', 'OnMouseCaptureEnd')]+[(x, 'OnClicked', u.Button) for x in ('Nazad_Kachestvo', 'Vpered_Kachestvo', 'Nazad_Ekran', 'Vpered_Ekran', 'Zakryt')]:
+for n, e, c in [('Polzunok_'+x, e, u.Slider) for x in ('Obshchaya', 'Muzyka', 'Zvuki') for e in ('OnValueChanged', 'OnMouseCaptureEnd')]+[(x, 'OnClicked', u.Button) for x in KNOPKI]+[('Klavisha_'+x, e, u.InputKeySelector) for x, _ in DELA for e in ('OnKeySelected', 'OnIsSelectingKeyChanged')]:
     if f'{n}.{e}' not in graf: UM.bind_to_event_property(w, e, n, c)
-UM.compile_widget_blueprint(w)
+UM.compile_widget_blueprint(w); d = D(gen(W)); d.set_editor_property('Dela', [a for a, _ in DELA]); d.set_editor_property('Nazvaniya', [b for _, b in DELA]); d.set_editor_property('Nelzya', [klyuch(k) for k in NELZYA])
 
-SV = '/Game/NashaIgra/Korabl/BP_Svet_korablya'; ZG = '/Game/NashaIgra/Korabl/Zapis_grafiki'; SHAG = '/Game/NashaIgra/Zvuki/S_Shag_Metall_1.S_Shag_Metall_1'
+KV = N+'/Klavishi'; TXT = lambda x: f'(`KismetTextLibrary.Conv_StringToText` {x})'; SKL = lambda *a: a[0] if len(a) == 1 else f'(`KismetStringLibrary.Concat_StrStr` {a[0]} {SKL(*a[1:])})'
+SV = '/Game/NashaIgra/Korabl/BP_Svet_korablya'; GER = '/Game/NashaIgra/Personazh/BP_Personazh'; KLV = '/Game/NashaIgra/Personazh/WBP_Klavisha'; SHAG = '/Game/NashaIgra/Zvuki/S_Shag_Metall_1.S_Shag_Metall_1'
 SHIR = '(`KismetMathLibrary.SelectInt` 1280 (`KismetMathLibrary.SelectInt` 1600 (`KismetMathLibrary.SelectInt` 1920 2560 (== (`self.Ekran`) 3)) (== (`self.Ekran`) 2)) (== (`self.Ekran`) 1))'
 polz = lambda n, proba: f"""(event `self.Polzunok_{n}.OnValueChanged` (params (Value :type "Float (single-precision)"))
   (set `self.{n}` Value)
@@ -101,7 +121,8 @@ zapisat(W, f"""; Вызывает BP_Nastroyki один раз в начале �
   (`Slider.SetValue` (`self.Polzunok_Muzyka`) (`self.Muzyka`))
   (`Slider.SetValue` (`self.Polzunok_Zvuki`) (`self.Zvuki`))
   (`GameplayStatics.PushSoundMixModifier` "{ob(N+'/Mix_Gromkost')}")
-  (`self.Primenit_gromkost`))
+  (`self.Primenit_gromkost`)
+  (`self.Otkryt_vkladku` 0))
 
 (event `Zapisat`
   (bind (_n _nok) (cast `{Z}` (`GameplayStatics.CreateSaveGameObject` "{ob(Z)}_C") :!pure true))
@@ -128,6 +149,8 @@ zapisat(W, f"""; Вызывает BP_Nastroyki один раз в начале �
     (set `self.Kursor_byl` (`PlayerController.bShowMouseCursor` _pc))
     (`self.Uznat_ekran`)
     (`self.Pokazat_vybor`)
+    (`self.Pokazat_klavishi`)
+    (`TextBlock.SetText` (`self.Soobshchenie`) "Нажмите на клавишу справа, потом на новую")
     (`Widget.SetVisibility` (`self.Menyu`) "Visible")
     (`GameplayStatics.SetGamePaused` true)
     (`WidgetBlueprintLibrary.SetInputMode_GameAndUIEx` _pc null "DoNotLock" false false)
@@ -139,19 +162,26 @@ zapisat(W, f"""; Вызывает BP_Nastroyki один раз в начале �
       (`WidgetBlueprintLibrary.SetInputMode_GameOnly` _pc false)
       (`GameplayStatics.SetGamePaused` false))))
 
-; Качество то же самое, что на клавише G: число и команды лежат в BP_Svet_korablya, выбор в сохранении Grafika
+(event `Otkryt_vkladku` (params (Kakuyu :type Integer))
+  (`WidgetSwitcher.SetActiveWidgetIndex` (`self.Stranitsy`) Kakuyu)
+{chr(10).join(f'  (`Button.SetBackgroundColor` (`self.Vkladka_{i}`) (`KismetMathLibrary.SelectColor` (`KismetMathLibrary.MakeColor` 0.2 0.42 0.68 1.0) (`KismetMathLibrary.MakeColor` 0.07 0.1 0.15 1.0) (== Kakuyu {i})))' for i in range(3))})
+
+; Числа и команды лежат в BP_Svet_korablya, выбор в сохранении Grafika. Общее качество то же самое, что на клавише G, и ставит сразу всё
 (event `Smenit_kachestvo` (params (Na :type Integer))
   (bind (_s _sok) (cast `{SV}` (`GameplayStatics.GetActorOfClass` "{ob(SV)}_C") :!pure true))
   (if _sok
-    (set `{SV}.Kachestvo` _s (`KismetMathLibrary.Percent_IntInt` (+ (`{SV}.Kachestvo` _s) Na) 3))
-    (`{SV}.Primenit_grafiku` _s)
-    (bind (_g _gok) (cast `{ZG}` (`GameplayStatics.CreateSaveGameObject` "{ob(ZG)}_C") :!pure true))
-    (if _gok
-      (set `{ZG}.Kachestvo` _g (`{SV}.Kachestvo` _s))
-      (`GameplayStatics.SaveGameToSlot` _g "Grafika" 0))
+    (`{SV}.Zadat_kachestvo` _s (`KismetMathLibrary.Percent_IntInt` (+ (`{SV}.Kachestvo` _s) Na) 3))
     (`self.Pokazat_vybor`)))
 
-; Размеры окна: 1280x720, 1600x900, 1920x1080, 2560x1440. Те, что не меньше монитора, не предлагаем
+{''.join(f'''(event `Smenit_{x}` (params (Na :type Integer))
+  (bind (_s _sok) (cast `{SV}` (`GameplayStatics.GetActorOfClass` "{ob(SV)}_C") :!pure true))
+  (if _sok
+    (set `{SV}.{x}` _s (`KismetMathLibrary.Percent_IntInt` (+ (`{SV}.{x}` _s) Na) 3))
+    (`{SV}.Primenit_grafiku` _s)
+    (`{SV}.Zapisat_grafiku` _s)
+    (`self.Pokazat_vybor`)))
+
+''' for x, _, _ in CHASTI)}; Размеры окна: 1280x720, 1600x900, 1920x1080, 2560x1440. Те, что не меньше монитора, не предлагаем
 (event `Smenit_ekran` (params (Na :type Integer))
   (bind _gs (`GameUserSettings.GetGameUserSettings`))
   (bind _monitor (`GameUserSettings.GetDesktopResolution` _gs))
@@ -178,15 +208,77 @@ zapisat(W, f"""; Вызывает BP_Nastroyki один раз в начале �
 (event `Pokazat_vybor`
   (bind (_s _sok) (cast `{SV}` (`GameplayStatics.GetActorOfClass` "{ob(SV)}_C") :!pure true))
   (if _sok
-    (`TextBlock.SetText` (`self.Skolko_Kachestvo`) (`KismetTextLibrary.Conv_StringToText` (`KismetMathLibrary.SelectString` "высокое" (`KismetMathLibrary.SelectString` "среднее" "низкое" (== (`{SV}.Kachestvo` _s) 1)) (== (`{SV}.Kachestvo` _s) 0))))
-    (else (`Widget.SetVisibility` (`self.Ryad_Kachestvo`) "Collapsed")))
+    (`TextBlock.SetText` (`self.Skolko_Kachestvo`) (`KismetTextLibrary.Conv_StringToText` (`KismetMathLibrary.SelectString` (`KismetMathLibrary.SelectString` "высокое" (`KismetMathLibrary.SelectString` "среднее" "низкое" (== (`{SV}.Kachestvo` _s) 1)) (== (`{SV}.Kachestvo` _s) 0)) "своё" (and (== (`{SV}.Teni` _s) (`{SV}.Kachestvo` _s)) (and (== (`{SV}.Kartinka` _s) (`{SV}.Kachestvo` _s)) (== (`{SV}.Tekstury` _s) (`{SV}.Kachestvo` _s)))))))
+{chr(10).join(f'    (`TextBlock.SetText` (`self.Skolko_{x}`) (`KismetTextLibrary.Conv_StringToText` (`KismetMathLibrary.SelectString` "высок{o}" (`KismetMathLibrary.SelectString` "средн{e}" "низк{o}" (== (`{SV}.{x}` _s) 1)) (== (`{SV}.{x}` _s) 0))))' for x, o, e in (('Teni', 'ие', 'ие'), ('Kartinka', 'ое', 'ее'), ('Tekstury', 'ие', 'ие')))}
+    (else (`Widget.SetVisibility` (`self.Grafika`) "Collapsed")))
   (`TextBlock.SetText` (`self.Skolko_Ekran`) (`KismetTextLibrary.Conv_StringToText` (`KismetMathLibrary.SelectString` "весь экран" (`KismetStringLibrary.Concat_StrStr` (`KismetStringLibrary.Concat_StrStr` "окно " (`KismetStringLibrary.Conv_IntToString` {SHIR})) (`KismetStringLibrary.Concat_StrStr` " x " (`KismetStringLibrary.Conv_IntToString` (/ (* {SHIR} 9) 16)))) (== (`self.Ekran`) 0)))))
 
-{polz('Obshchaya', True)}{polz('Muzyka', False)}{polz('Zvuki', True)}(event `self.Nazad_Kachestvo.OnClicked` (`self.Smenit_kachestvo` 1))
+{polz('Obshchaya', True)}{polz('Muzyka', False)}{polz('Zvuki', True)}; Названия клавиш в меню и подсказка про куртку в углу
+(event `Pokazat_klavishi`
+{chr(10).join(f'  (`TextBlock.SetText` (`self.Nazvana_{x}`) {TXT(f"(`{KV}.Podpis` {chr(34)}{x}{chr(34)})")})' for x, _ in DELA)}
+  (`TextBlock.SetText` (`self.Pro_kachestvo`) {TXT(SKL('"Меняет сразу всё, как клавиша "', f'(`{KV}.Podpis` "Grafika")', '". Ниже то же самое по отдельности"'))})
+  (bind (_g _gok) (cast `{GER}` (`GameplayStatics.GetPlayerPawn` 0) :!pure true))
+  (if _gok
+    (if (`KismetSystemLibrary.IsValid` (`{GER}.Okno_klavishi` _g))
+      (`{KLV}.PokazatKurtku` (`{GER}.Okno_klavishi` _g) (`{GER}.Kurtka_rasstegnuta` _g)))))
 
-(event `self.Vpered_Kachestvo.OnClicked` (`self.Smenit_kachestvo` 2))
+; Записать клавишу в настройки Enhanced Input. У куртки есть вторая запись: там, где куртки с собой нет
+(event `Postavit` (params (Imya :type Name) (Novaya :type "Key Structure"))
+  (bind _n (`EnhancedInputLocalPlayerSubsystem.GetUserSettings` (pcsubsystem `EnhancedInputLocalPlayerSubsystem` (`GameplayStatics.GetPlayerController` 0))))
+  (`EnhancedInputUserSettings.MapPlayerKey` _n (make `MapPlayerKeyArgs` :MappingName Imya :Slot "First" :NewKey Novaya))
+  (if (== Imya "Kurtka")
+    (`EnhancedInputUserSettings.MapPlayerKey` _n (make `MapPlayerKeyArgs` :MappingName "Kurtka_pusto" :Slot "First" :NewKey Novaya))))
 
-(event `self.Nazad_Ekran.OnClicked` (`self.Smenit_ekran` -1))
+; Игрок выбрал клавишу. Если она уже у другого дела, дела меняются клавишами: так ни одно не остаётся без своей
+(event `Naznachit` (params (Imya :type Name) (Novaya :type "Key Structure"))
+  (set `self.Staraya` (`{KV}.Klavisha` Imya))
+  (if (`KismetInputLibrary.Key_IsValid` Novaya)
+    (if (`KismetArrayLibrary.Array_Contains` (`self.Nelzya`) Novaya)
+      (`TextBlock.SetText` (`self.Soobshchenie`) {TXT(SKL(f'(`{KV}.Nazvanie` Novaya)', '": эта клавиша нужна самой игре, выберите другую"'))})
+      (else
+        (`TextBlock.SetText` (`self.Soobshchenie`) "Готово, новая клавиша работает")
+        (for (_d _i) (`self.Dela`)
+          (if (and (!= _d Imya) (`KismetInputLibrary.EqualEqual_KeyKey` (`{KV}.Klavisha` _d) Novaya))
+            (`self.Postavit` _d (`self.Staraya`))
+            (`TextBlock.SetText` (`self.Soobshchenie`) {TXT(SKL('"Поменялись: «"', '(`KismetArrayLibrary.Array_Get` (`self.Nazvaniya`) _i)', '"» теперь "', f'(`{KV}.Nazvanie` (`self.Staraya`))'))})))
+        (`self.Postavit` Imya Novaya)
+        (`self.Zapomnit_klavishi`)))))
+
+(event `Zapomnit_klavishi`
+  (bind _n (`EnhancedInputLocalPlayerSubsystem.GetUserSettings` (pcsubsystem `EnhancedInputLocalPlayerSubsystem` (`GameplayStatics.GetPlayerController` 0))))
+  (`EnhancedInputUserSettings.ApplySettings` _n)
+  (`EnhancedInputUserSettings.SaveSettings` _n)
+  (`self.Pokazat_klavishi`))
+
+(event `self.Kak_bylo.OnClicked`
+  (bind _n (`EnhancedInputLocalPlayerSubsystem.GetUserSettings` (pcsubsystem `EnhancedInputLocalPlayerSubsystem` (`GameplayStatics.GetPlayerController` 0))))
+  ; По одному делу: так игра сразу узнаёт о каждой смене. Сброс всего профиля разом она замечает только после перезапуска
+  (for _d (`self.Dela`)
+    (`EnhancedInputUserSettings.ResetAllPlayerKeysInRow` _n (make `MapPlayerKeyArgs` :MappingName _d :Slot "First")))
+  (`EnhancedInputUserSettings.ResetAllPlayerKeysInRow` _n (make `MapPlayerKeyArgs` :MappingName "Kurtka_pusto" :Slot "First"))
+  (`self.Zapomnit_klavishi`)
+  (`TextBlock.SetText` (`self.Soobshchenie`) "Все клавиши снова как были"))
+
+{''.join(f'''(event `self.Klavisha_{x}.OnIsSelectingKeyChanged`
+  (if (`InputKeySelector.GetIsSelectingKey` (`self.Klavisha_{x}`))
+    (`TextBlock.SetText` (`self.Nazvana_{x}`) "нажмите клавишу")
+    (else
+      (`self.Pokazat_klavishi`)
+      ; Иначе Esc и Tab остались бы у кнопки и меню бы не закрылось
+      (`WidgetBlueprintLibrary.SetFocusToGameViewport`))))
+
+(event `self.Klavisha_{x}.OnKeySelected` (params (SelectedKey :type "Input Chord Structure"))
+  (bind (_k _sh _ct _al _cm) (break `InputChord` SelectedKey))
+  (if (`KismetInputLibrary.Key_IsValid` _k)
+    (`self.Naznachit` "{x}" _k)
+    (`InputKeySelector.SetSelectedKey` (`self.Klavisha_{x}`) (struct))
+    (`WidgetBlueprintLibrary.SetFocusToGameViewport`)))
+
+''' for x, _ in DELA)}{''.join(f'''(event `self.Vkladka_{i}.OnClicked` (`self.Otkryt_vkladku` {i}))
+
+''' for i in range(3))}{''.join(f'''(event `self.{a}_{x}.OnClicked` (`self.Smenit_{y}` {k}))
+
+''' for x, y in (('Kachestvo', 'kachestvo'), ('Teni', 'Teni'), ('Kartinka', 'Kartinka'), ('Tekstury', 'Tekstury')) for a, k in (('Nazad', 1), ('Vpered', 2)))}(event `self.Nazad_Ekran.OnClicked` (`self.Smenit_ekran` -1))
 
 (event `self.Vpered_Ekran.OnClicked` (`self.Smenit_ekran` 1))
 
@@ -197,11 +289,20 @@ zapisat(W, f"""; Вызывает BP_Nastroyki один раз в начале �
 P = N+'/BP_Nastroyki'; b = bpnew(P, unreal.Actor); var(b, 'Okno', 'UserWidget Object Reference', 'Окно меню WBP_Nastroyki'); B.compile_blueprint(b)
 t = D(gen(P)).get_editor_property('primary_actor_tick'); t.set_editor_property('tick_even_when_paused', True); D(gen(P)).set_editor_property('primary_actor_tick', t)
 zapisat(P, f"""(event `self.ReceiveBeginPlay`
+  ; Рассказать настройкам Enhanced Input, какие клавиши можно менять. Выбор игрока они вспоминают сами, из сохранения EnhancedInputUserSettings
+  (bind _pc (`GameplayStatics.GetPlayerController` 0))
+  (bind _sub (pcsubsystem `EnhancedInputLocalPlayerSubsystem` _pc))
+  (bind _n (`EnhancedInputLocalPlayerSubsystem.GetUserSettings` _sub))
+{chr(10).join(f'  (`EnhancedInputUserSettings.RegisterInputMappingContext` _n "{ob(k)}")' for k in (N+'/IMC_Khodba', N+'/IMC_Grafika', '/Game/NashaIgra/Personazh/IMC_Personazh', '/Game/NashaIgra/Vyzhivanie/IMC_Bez_kurtki'))}
   (set `self.Okno` (`|CreateWidget` "{ob(W)}_C" (`GameplayStatics.GetPlayerController` 0)))
   (`UserWidget.AddToViewport` (`self.Okno`) 50)
   (bind (_w _ok) (cast `{W}` (`self.Okno`) :!pure true))
   (if _ok
     (`{W}.Nachat` _w)
+    ; Ходьбу включает шаблон Epic со своими клавишами. Ставим вместо них наши: такие же, но их можно менять
+    (`KismetSystemLibrary.Delay` 0.1)
+    (`EnhancedInputSubsystemInterface.RemoveMappingContext` _sub "/Game/Input/IMC_Default.IMC_Default" (struct))
+    (`EnhancedInputSubsystemInterface.AddMappingContext` _sub "{ob(N+'/IMC_Khodba')}" 0 (struct))
     (`KismetSystemLibrary.Delay` 12.0)
     (`Widget.SetVisibility` (`{W}.Podskazka` _w) "Collapsed")))
 
