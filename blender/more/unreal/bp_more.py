@@ -3,7 +3,8 @@ import unreal, os
 exec(open(os.path.normpath(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), '..', 'blender', 'korabl', 'unreal', 'bp_obshchee.py')), encoding='utf8').read())
 # качка: камера медленно кренится, море наклоняется навстречу. Сам корабль стоит на месте, поэтому люди и стрелки ходят как раньше
 KP, KRUTIT, KREN = '/Game/NashaIgra/Korabl/More/BP_Kachka', .55, .8          # скорость крена в радианах в секунду (волна раз в 11 секунд) и наклон в градусах
-q = bpnew(KP, unreal.MatineeCameraShake); B.compile_blueprint(q); d = unreal.get_default_object(gen(KP)); o = lambda a, f: unreal.FOscillator(amplitude=a, frequency=f, initial_offset=unreal.InitialOscillatorOffset.EOO_OFFSET_ZERO)
+def osc(a, f): x = unreal.FOscillator(); x.import_text(f'(Amplitude={a},Frequency={f},InitialOffset=EOO_OffsetZero,Waveform=SineWave)'); return x
+q = bpnew(KP, unreal.MatineeCameraShake); B.compile_blueprint(q); d = unreal.get_default_object(gen(KP)); o = osc
 d.set_editor_property('oscillation_duration', -1.0); d.set_editor_property('oscillation_blend_in_time', 4.0); d.set_editor_property('single_instance', True)
 r = d.get_editor_property('rot_oscillation'); r.set_editor_property('roll', o(KREN, KRUTIT)); d.set_editor_property('rot_oscillation', r); l = d.get_editor_property('loc_oscillation'); l.set_editor_property('z', o(9, .83)); d.set_editor_property('loc_oscillation', l); unreal.EditorAssetLibrary.save_asset(KP)
 P = '/Game/NashaIgra/Korabl/More/BP_More'; b = bpnew(P, unreal.Actor)
@@ -19,7 +20,7 @@ zapisat(P, """(event `self.ReceiveBeginPlay`
   (set `self.Srez` 1200.0)
   (`AudioComponent.SetLowPassFilterEnabled` (`self.Shum`) true)
   (`AudioComponent.SetVolumeMultiplier` (`self.Shum`) 0.01)
-  (`PlayerCameraManager.StartCameraShake` (`GameplayStatics.GetPlayerCameraManager` 0) "/Game/NashaIgra/Korabl/More/BP_Kachka.BP_Kachka_C" 1.0))
+  (`PlayerCameraManager.StartCameraShake` :self (`GameplayStatics.GetPlayerCameraManager` 0) :ShakeClass "/Game/NashaIgra/Korabl/More/BP_Kachka.BP_Kachka_C" :Scale 1.0))
 
 (event `self.ReceiveTick` (params (DeltaSeconds))
   ; Несколько медленных качаний вместе: сильные волны приходят не по расписанию

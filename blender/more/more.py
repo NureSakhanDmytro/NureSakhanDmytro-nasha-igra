@@ -5,7 +5,7 @@ import numpy as np
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fbx'); os.makedirs(OUT, exist_ok=True)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 # Борт у воды: половина ширины корпуса (см) по длине корабля
-BX = [-3000, -2920, -2760, -2600, -2450, -2290, -2130, 1400, 1660, 1910, 2150, 2370, 2570, 2750, 2910, 3000, 3110]; BY = [337, 376, 450, 507, 547, 572, 600, 600, 584, 552, 505, 440, 360, 270, 170, 90, 5]
+BX = [-2760, -2700, -2640, -2580, -2520, -2460, -2400, -2340, -2280, -2160, -2100, 1320, 1500, 1620, 1740, 1860, 1980, 2100, 2220, 2340, 2460, 2580, 2700, 2740]; BY = [5, 60, 239, 326, 400, 451, 503, 531, 563, 595, 600, 600, 582, 557, 534, 495, 450, 384, 331, 267, 186, 95, 19, 3]   # снято с SM_Korpus_niz на высоте воды
 def do_borta(x, y):
     "Сколько сантиметров до борта, внутри корпуса 0"
     px = np.array(BX+BX[::-1], float); py = np.array(BY+[-v for v in BY[::-1]], float); d = np.full(x.shape, 1e9)
@@ -28,6 +28,8 @@ ob = bpy.data.objects.new('More', me); bpy.context.collection.objects.link(ob); 
 bpy.ops.export_scene.fbx(filepath=f'{OUT}/SM_More.fbx', use_selection=True, object_types={'MESH'}, bake_anim=False, path_mode='STRIP'); print('MODEL More', len(me.vertices), len(F))
 
 # Шум моря: 32 секунды стерео. Шум периодический, поэтому конец сходится с началом
+import sys
+if "--" in sys.argv and "setka" in sys.argv: sys.exit()      # только сетка, без звука
 SR = 44100; T = 32; n = SR*T; t = np.arange(n)/SR; rng = np.random.default_rng(11)
 def band(lo, hi, k=4):
     f = np.fft.rfftfreq(n, 1/SR); s = np.fft.rfft(rng.standard_normal(n))*1/(1+(lo/np.maximum(f, .5))**k)/(1+(f/hi)**k); s[0] = 0; x = np.fft.irfft(s, n); return x/x.std()

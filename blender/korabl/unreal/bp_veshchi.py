@@ -104,9 +104,9 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
   ; Герой и ближайший к нему человек загораживают столб света из окна
   (bind _gp (`Actor.K2_GetActorLocation` :self (`GameplayStatics.GetPlayerPawn` 0)))
   (`KismetMaterialLibrary.SetVectorParameterValue` "{KO}Materialy/MPC_Sutki.MPC_Sutki" "Geroy" (`KismetMathLibrary.Conv_VectorToLinearColor` _gp))
-  (bind (_bl _dist) (`GameplayStatics.FindNearestActor` _gp (`GameplayStatics.GetAllActorsOfClass` "/Game/NashaIgra/Razgovory/BP_ChlenEkipazha.BP_ChlenEkipazha_C")))
+  (bind (_dist _bl) (`GameplayStatics.FindNearestActor` _gp (`GameplayStatics.GetAllActorsOfClass` "/Game/NashaIgra/Razgovory/BP_ChlenEkipazha.BP_ChlenEkipazha_C")))
   (if (`KismetSystemLibrary.IsValid` _bl)
-    (`KismetMaterialLibrary.SetVectorParameterValue` "{KO}Materialy/MPC_Sutki.MPC_Sutki" "Ryadom" (`KismetMathLibrary.Conv_VectorToLinearColor` (`Actor.K2_GetActorLocation` :self _bl))))
+    (`KismetMaterialLibrary.SetVectorParameterValue` "{KO}Materialy/MPC_Sutki.MPC_Sutki" "Ryadom" (`KismetMathLibrary.Conv_VectorToLinearColor` (+ (`Actor.K2_GetActorLocation` :self _bl) (`KismetMathLibrary.MakeVector` 0.0 0.0 80.0)))))
   (bind _min (`KismetMathLibrary.FFloor` (* 60.0 (`self.Chas`))))
   (if (!= _min (`self.Minuta`))
     (set `self.Minuta` _min)
@@ -119,7 +119,7 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
 P = KO+'BP_Flag'; b = bpnew(P, unreal.Actor)
 for c, n in ((unreal.StaticMeshComponent, 'Machta'), (unreal.StaticMeshComponent, 'Flag'), (unreal.StaticMeshComponent, 'Prozhektor'), (unreal.SpotLightComponent, 'Svet')): chast(b, c, n)
 for a in (('Sutki', 'Actor Object Reference', 'BP_Sutki уровня, по нему видно, ночь или день'), ('M_lampa', 'MaterialInstanceDynamic Object Reference', 'Стекло прожектора'), ('Gorit', 'r', '0 погашен, 1 горит')): var(b, *a)
-var(b, 'Sila', 'r', 'Сила прожектора ночью, канделы', True); B.compile_blueprint(b); unreal.get_default_object(gen(P)).set_editor_property('Sila', 900.0)
+var(b, 'Sila', 'r', 'Сила прожектора ночью, канделы', True); B.compile_blueprint(b); unreal.get_default_object(gen(P)).set_editor_property('Sila', 170.0)
 for n, mesh, p, r, tv in (('Machta', 'Flagshtok', V(0, 0, 0), 0, 1), ('Flag', 'Flag_ukrainy', V(5, 0, 264), 0, 0), ('Prozhektor', 'Prozhektor', V(105, 250, 0), 180, 0)):
     k = shablon(b, n); [k.set_editor_property(q, w) for q, w in dict(static_mesh=unreal.load_asset(MOD+mesh), relative_location=p, relative_rotation=Rot(0, 0, r), can_ever_affect_navigation=bool(tv)).items()]; k.set_collision_profile_name('BlockAll' if tv else 'NoCollision')
 k = shablon(b, 'Svet'); [k.set_editor_property(q, w) for q, w in dict(relative_location=V(105, 236, 46), relative_rotation=Rot(0, 50, -90), intensity_units=unreal.LightUnits.CANDELAS, intensity=0, use_temperature=True, temperature=4300, attenuation_radius=700, inner_cone_angle=13, outer_cone_angle=24, source_radius=8, cast_shadows=True, volumetric_scattering_intensity=1.5, mobility=unreal.ComponentMobility.MOVABLE).items()]

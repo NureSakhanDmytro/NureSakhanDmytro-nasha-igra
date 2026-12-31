@@ -2,7 +2,7 @@
 # Буквы рисует Блендер рукописным шрифтом Windows (Segoe Print, Segoe Script, Comic Sans), потёки и мазки считает numpy. Картинки ложатся в blender/risunki/png
 import bpy, os, numpy as np
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'png'); os.makedirs(OUT, exist_ok=True); W, H = 1024, 512; F = 'C:/Windows/Fonts/'; rng = np.random.default_rng(5)
-SIN, ZHOL, BEL, CHER, KRAS = (.0, .16, .55), (.95, .68, .02), (.82, .82, .78), (.03, .03, .04), (.5, .04, .03)
+SIN, ZHOL, BEL, CHER, KRAS = (.0, .22, .75), (1, .72, .02), (.95, .95, .9), (.03, .03, .04), (.5, .04, .03)
 def shum(k, vyt=1):
     y = np.fft.fftfreq(H)[:, None]*vyt; x = np.fft.rfftfreq(W)[None]; f = np.hypot(x, y); s = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((H, W)))/(1+(f*k)**2)**1.3, (H, W)); s = np.argsort(np.argsort(s.ravel())).reshape(H, W)/(W*H); return s
 def st(x, a, b): x = np.clip((x-a)/(b-a), 0, 1); return x*x*(3-2*x)
@@ -12,7 +12,7 @@ sc = bpy.context.scene; sc.render.engine = 'BLENDER_WORKBENCH'; sc.render.resolu
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 cam = bpy.data.objects.new('k', bpy.data.cameras.new('k')); cam.data.type = 'ORTHO'; cam.data.ortho_scale = 10; cam.location = (0, 0, 5); sc.collection.objects.link(cam); sc.camera = cam
 def bukvy(tekst, shrift, naklon=0, shir=9.2, vys=4.3, y=0):
-    c = bpy.data.curves.new('t', 'FONT'); c.body = tekst; c.font = bpy.data.fonts.load(F+shrift); c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.space_line = .85; o = bpy.data.objects.new('t', c); sc.collection.objects.link(o); bpy.context.view_layer.update()
+    c = bpy.data.curves.new('t', 'FONT'); c.body = tekst; c.font = bpy.data.fonts.load(F+shrift); c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.space_line = .85; c.offset = .018; o = bpy.data.objects.new('t', c); sc.collection.objects.link(o); bpy.context.view_layer.update()
     k = min(shir/o.dimensions.x, vys/o.dimensions.y); o.scale = (k, k, 1); o.rotation_euler[2] = np.radians(naklon); bpy.context.view_layer.update()
     b = np.array([o.matrix_world @ __import__('mathutils').Vector(v) for v in o.bound_box]); o.location.x -= (b[:, 0].max()+b[:, 0].min())/2; o.location.y += y-(b[:, 1].max()+b[:, 1].min())/2
     sc.render.filepath = f'{OUT}/_t.png'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f'{OUT}/_t.png'); p = np.empty(W*H*4, np.float32); i.pixels.foreach_get(p); bpy.data.images.remove(i); bpy.data.objects.remove(o); os.remove(f'{OUT}/_t.png'); return p.reshape(H, W, 4)[..., 3]
@@ -38,8 +38,8 @@ def flag(x0, x1, y0, y1, marker=False):
     c = np.where(niz[..., None], ZHOL, SIN)*(.82+.36*shum(4, 16))[..., None]; return c, a
 def slozhit(c0, a0, col, a): k = np.where(a0 > .05, a, 1)*(a > .02); return c0*(1-k[..., None])+np.array(col)*k[..., None], np.maximum(a0, a)
 c, a = flag(170, 854, 50, 462); a = np.maximum(a, poteki((a > .5)*1., 14, 46)*(yy < 90)); zapis('Flag_kraska', np.where((yy < 60)[..., None], ZHOL, c), a)
-c, a = flag(60, 560, 120, 440, True); t = bukvy('Україна', 'segoeprb.ttf', 4, 4.2, 2, 0); t = np.roll(t, 280, 1); c, a = slozhit(c, a, BEL, st(t, .3, .7)*.95); zapis('Flag_flomaster', c, a)
-for n, tekst, sh, ug, col, kr in (('Slava', 'Слава Україні!', 'segoeprb.ttf', 3, SIN, 1), ('Vdoma', 'Ще трохи,\nі вдома', 'segoepr.ttf', -3, BEL, 0), ('Mamo', 'Мамо,\nя повернусь', 'segoescb.ttf', 4, BEL, 0), ('Razom', 'Тримаємось разом', 'comicbd.ttf', 2, BEL, 1), ('Vesna', 'Зима довга,\nа весна буде', 'segoeprb.ttf', -2, BEL, 1), ('Nadiya', 'Надія є завжди', 'segoeprb.ttf', 3, ZHOL, 1), ('Dim', 'Вдома\nнас чекають', 'segoeprb.ttf', -2, SIN, 0)):
+c, a = flag(250, 790, 190, 480, True); t = bukvy('Україна', 'segoeprb.ttf', 3, 6.4, 1.7, -1.55); c, a = slozhit(c, a, BEL, st(t, .3, .7)*.95); zapis('Flag_flomaster', c, a)
+for n, tekst, sh, ug, col, kr in (('Slava', 'Слава\nУкраїні!', 'segoeprb.ttf', 3, ZHOL, 1), ('Vdoma', 'Ще трохи,\nі вдома', 'segoeprb.ttf', -3, BEL, 0), ('Mamo', 'Мамо,\nя повернусь', 'segoescb.ttf', 4, BEL, 0), ('Razom', 'Тримаємось\nразом', 'comicbd.ttf', 2, BEL, 1), ('Vesna', 'Зима довга,\nа весна буде', 'segoeprb.ttf', -2, BEL, 1), ('Nadiya', 'Надія є\nзавжди', 'segoeprb.ttf', 3, ZHOL, 1), ('Dim', 'Вдома\nнас чекають', 'segoeprb.ttf', -2, BEL, 0)):
     t = bukvy(tekst, sh, ug); t = poteki(kist(t), 7, 60) if kr else st(t+(shum(5)-.5)*.3, .35, .7)*(1-.3*st(shum(30), .6, .9)); zapis(n, np.ones((H, W, 3))*np.array(col)*(.85+.3*shum(20))[..., None], t)
 # дни похода: чёрточки по пять и тризуб под ними не нужен, только счёт
 a = np.zeros((H, W))
