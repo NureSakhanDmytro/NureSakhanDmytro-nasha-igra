@@ -119,15 +119,13 @@ def mestnoe(m, y):
     "Точка в координатах самой модели"
     t = usel(m, unreal.MaterialExpressionTransformPosition, -700, y, transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL); assert ML.connect_material_expressions(usel(m, unreal.MaterialExpressionWorldPosition, -900, y), '', t, ''); return t
 def okna_i_kryshi():
-    "M_Krysha: перекрытие над закрытой комнатой, в нём остаётся просвет там, куда герой видит через дверь. M_Steklo_okna: прозрачное окно. M_Luch_okna: свет из окна"
+    "M_Krysha: перекрытие над закрытой комнатой, Zakryto 0..1. M_Steklo_okna: прозрачное окно. M_Luch_okna: свет из окна"
     sc = lambda m, n, v, y: usel(m, unreal.MaterialExpressionScalarParameter, -900, y, parameter_name=n, default_value=v); ve = lambda m, n, v, y: usel(m, unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=n, default_value=unreal.LinearColor(*v))
     tx = lambda m, n, st, y: usel(m, unreal.MaterialExpressionTextureObjectParameter, -900, y, parameter_name=n, texture=unreal.load_asset(f'{TD}/T_{n}'), sampler_type=getattr(unreal.MaterialSamplerType, 'SAMPLERTYPE_'+st))
     m = novyy('M_Krysha'); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('tangent_space_normal', False); w = usel(m, unreal.MaterialExpressionWorldPosition, -900, -600); g = usel(m, unreal.MaterialExpressionVertexNormalWS, -900, -500)
     c = svoy_uzel(m, '''float2 q = P.xy/300; float3 a = Texture2DSample(TC, TCSampler, q).rgb/.4; float2 s = abs(frac(P.xy/100)-.5)*100; float shov = smoothstep(48.2, 49.4, max(s.x, s.y)); return a*Tsvet*(1-.5*shov);''', 3, dict(P=w, TC=tx(m, 'Beton_C', 'COLOR', -300), Tsvet=ve(m, 'Tsvet', (.62, .6, .56, 1), -100)))
     n = svoy_uzel(m, 'float2 a = Texture2DSample(TN, TNSampler, P.xy/300).xy*2-1; return N.z > .5 ? normalize(float3(a, 1)) : N;', 3, dict(P=w, N=g, TN=tx(m, 'Beton_N', 'NORMAL', -200)), y=200)
-    o = svoy_uzel(m, '''float2 p = (P-V*((P.z-Pol)/max(V.z, .05))).xy, h = Geroy.xy; bool vx = Dver.z < .5;       // точка пола под этой точкой крыши
-float d0 = vx ? Dver.y-h.y : Dver.x-h.x, d1 = vx ? p.y-h.y : p.x-h.x, k = d0/(abs(d1) < 1 ? 1 : d1); float2 x = h+(p-h)*k; float o = abs(vx ? x.x-Dver.x : x.y-Dver.y);
-float vid = (k > 0 && k < 1) ? smoothstep(76, 44, o)*smoothstep(620, 420, distance(p, h)) : 0; return saturate(Zakryto*(1-vid*Vzglyad));''', 1, dict(P=w, V=usel(m, unreal.MaterialExpressionCameraVectorWS, -900, 0), Pol=sc(m, 'Pol', 0, 100), Geroy=ve(m, 'Geroy', (0, 0, 0, 0), 200), Dver=ve(m, 'Dver', (0, 0, 0, 0), 400), Zakryto=sc(m, 'Zakryto', 0, 600), Vzglyad=sc(m, 'Vzglyad', 0, 700)), y=400)
+    o = sc(m, 'Zakryto', 0, 600)
     d = usel(m, unreal.MaterialExpressionMaterialFunctionCall, -150, 400); d.set_material_function(unreal.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA')); assert ML.connect_material_expressions(o, '', d, 'Alpha Threshold') or ML.connect_material_expressions(o, '', d, '')
     for e, q in ((c, P.MP_BASE_COLOR), (n, P.MP_NORMAL), (usel(m, unreal.MaterialExpressionConstant, -150, 600, r=.85), P.MP_ROUGHNESS), (d, P.MP_OPACITY_MASK)): assert ML.connect_material_property(e, '', q), q
     m.set_editor_property('opacity_mask_clip_value', .5); ML.recompile_material(m); EA.save_loaded_asset(m)
@@ -148,7 +146,8 @@ d('Paluba_dosk', 'Paluba', 400, Vlazhnost=.42, Pyatna=.5, Relef=1.2)
 d('Kayuta', 'Linoleum', 300, Pyatna=.12, Gryaz=.2, Tsvet=(.5, .3, .15)); d('Koridor Sklad', 'Beton', 300, Pyatna=.25, Gryaz=.45, Relef=1.3); d('Mostik', 'Linoleum', 300, Pyatna=.2, Gryaz=.4)
 d('Medpunkt Stolovaya', 'Plitka', 200, Pyatna=.15, Gryaz=.3)
 d('Mashinnoe Generatornaya Nasosnaya', 'Rifl', 240, Metallichnost=.35, Pyatna=.4, Gryaz=.9, Relef=1.2)
-d('Stena', 'Beton', 300, Pyatna=.15, Gryaz=.3, Relef=1.3); d('Belyy', 'Kraska', 300, Iznos=.1, Pyatna=.12, Gryaz=.25)
+d('Stena', 'Stal', 300, Metallichnost=.45, Sherokhovatost=1, Pyatna=.05, Gryaz=.12, Iznos=0, Relef=1, Tsvet=(.23, .285, .33)); d('Belyy', 'Kraska', 300, Iznos=.1, Pyatna=.05, Gryaz=.2)
+d('Stena_belaya', 'Stal', 300, Sherokhovatost=1.1, Iznos=0, Pyatna=.05, Gryaz=.12, Tsvet=(.6, .63, .64))
 d('Lestnitsa', 'Rifl', 240, Metallichnost=.35, Iznos=.1)
 d('Korpus Korpus_seryy Korpus_krasnyy', 'Obshivka', 400, Pyatna=.35, Gryaz=.6, Relef=1.4); d('Bort_temnyy Paluba', 'Kraska', 300, Iznos=.2, Pyatna=.35, Gryaz=.8)
 d('Tryum', 'Beton', 300, Pyatna=.2, Gryaz=.4, Tsvet=(.36, .35, .33))

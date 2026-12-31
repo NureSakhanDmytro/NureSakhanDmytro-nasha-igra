@@ -1,33 +1,22 @@
-# Собирает BP_Komnaty: открывает комнату героя, коридоры и часть комнаты за ближней дверью, остальные закрывает перекрытием и прячет в них вещи и людей. Списки заполняет komnaty.py
+# Собирает BP_Komnaty: внутри корабля открывает все комнаты яруса героя. Высокие стены стоят только в его комнате, лампы соседних комнат горят вполсилы. С палубы комнаты закрыты перекрытием, вещи и люди в них спрятаны. Списки заполняет komnaty.py
 import unreal, os
 exec(open(os.path.normpath(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), '..', 'blender', 'korabl', 'unreal', 'bp_obshchee.py')), encoding='utf8').read())
 P = '/Game/NashaIgra/Korabl/BP_Komnaty'; b = bpnew(P, unreal.Actor); AR = 'Array of Actor Object Reference'
-for a in (('Ot', 'Array of Vector Structure', 'Ближний угол каждой комнаты: X, Y и номер яруса'), ('Do', 'Array of Vector Structure', 'Дальний угол каждой комнаты: X, Y и номер яруса'), ('Kryshki', AR, 'Перекрытие над комнатой, порядок как в Ot'), ('Veshchi', AR, 'Вещи, стены и лампы комнат'), ('Komnata_1', 'Array of Integer', 'Номер комнаты вещи, порядок как в Veshchi'), ('Komnata_2', 'Array of Integer', 'Вторая комната, для трапов. Иначе -1'), ('Vid', 'Array of Integer', '0 низкая вещь, 1 видна только из самой комнаты, 2 лампа, 3 высокая вещь'), ('Tochki', 'Array of Vector Structure', 'Середина вещи'), ('Prohod', 'Array of Boolean', 'Коридоры и лестницы: видны всегда, пока герой на этом ярусе'), ('Pol', 'Array of Float (double-precision)', 'Высота пола комнаты'),
-          ('Dveri', 'Array of Vector Structure', 'Середина двери: X, Y и 0, если стена идёт вдоль X, иначе 1'), ('Dveri_iz', 'Array of Integer', 'Из какой комнаты смотрит герой'), ('Dveri_kuda', 'Array of Integer', 'Какую комнату видно через дверь'), ('Dvizh', AR, 'Люди и предметы, которые могут перейти в другую комнату')): var(b, *a, True)
-for a in (('Vzglyad', 'Array of Float (double-precision)', '1: герой смотрит в комнату через дверь'), ('Vzglyad_cel', 'Array of Float (double-precision)', 'К чему идёт Vzglyad'), ('Dver', 'Array of Vector Structure', 'Через какую дверь видно комнату'), ('Vidno', 'b', 'Результат проверки одной вещи или человека'), ('Zakryto', 'Array of Float (double-precision)', '1: комната закрыта, 0: открыта'), ('Materialy', 'Array of MaterialInstanceDynamic Object Reference', 'Материал тьмы каждой комнаты'), ('Spryatano', 'Array of Boolean', 'Вещь спрятали мы'), ('Lyudi_spryatany', AR, 'Кого спрятали мы'), ('Komnata', 'i', 'Где герой. -1: на палубе'), ('Nomer', 'i', 'Счётчик в цикле'), ('Schyot', 'r', 'Секунды до следующей проверки вещей'), ('Schyot_lyudi', 'r', 'Секунды до поиска новых людей'), ('Yarus', 'i', 'Ярус героя: 0 машины, 1 каюты, 2 палуба, 3 рубка')): var(b, *a)
+for a in (('Ot', 'Array of Vector Structure', 'Ближний угол каждой комнаты: X, Y и номер яруса'), ('Do', 'Array of Vector Structure', 'Дальний угол каждой комнаты: X, Y и номер яруса'), ('Kryshki', AR, 'Перекрытие над комнатой, порядок как в Ot'), ('Veshchi', AR, 'Вещи, стены и лампы комнат'), ('Komnata_1', 'Array of Integer', 'Номер комнаты вещи, порядок как в Veshchi'), ('Komnata_2', 'Array of Integer', 'Вторая комната, для трапов. Иначе -1'), ('Vid', 'Array of Integer', '0 вещь, 1 видна только из самой комнаты, 2 лампа'), ('Prohod', 'Array of Boolean', 'Коридоры и лестницы: видны всегда, пока герой на этом ярусе'), ('Zapert', 'Array of Boolean', 'Сюда нет входа, перекрытие не открывается'),
+          ('Dvizh', AR, 'Люди и предметы, которые могут перейти в другую комнату')): var(b, *a, True)
+for a in (('Vidno', 'b', 'Результат проверки одной вещи или человека'), ('Zakryto', 'Array of Float (double-precision)', '1: комната закрыта, 0: открыта'), ('Materialy', 'Array of MaterialInstanceDynamic Object Reference', 'Материал тьмы каждой комнаты'), ('Spryatano', 'Array of Boolean', 'Вещь спрятали мы'), ('Lyudi_spryatany', AR, 'Кого спрятали мы'), ('Svet', 'Actor Object Reference', 'BP_Svet_korablya уровня'), ('Komnata', 'i', 'Где герой. -1: на палубе'), ('Nomer', 'i', 'Счётчик в цикле'), ('Schyot', 'r', 'Секунды до следующей проверки вещей'), ('Schyot_lyudi', 'r', 'Секунды до поиска новых людей'), ('Yarus', 'i', 'Ярус героя: 0 машины, 1 каюты, 2 палуба, 3 рубка')): var(b, *a)
 var(b, 'Vremya_s', 'r', 'За сколько секунд комната открывается и закрывается', True)
 B.compile_blueprint(b); unreal.get_default_object(gen(P)).set_editor_property('Vremya_s', .35)
 g = lambda n, i: f'(`KismetArrayLibrary.Array_Get` (`self.{n}`) {i})'
 NM = '(`self.Nomer`)'; AB = '`KismetMathLibrary.Abs`'
-def skvoz(k, x, y):
-    "Видит ли герой точку x, y комнаты k через дверь: луч от героя проходит в проём"
-    d = g('Dver', k); po = f'(> (.z {d}) 0.5)'; a = lambda q, w: f'(`KismetMathLibrary.SelectFloat` {q} {w} {po})'
-    t = f'(`KismetMathLibrary.SafeDivide` (- {a(f"(.x {d})", f"(.y {d})")} {a("_x", "_y")}) (- {a(x, y)} {a("_x", "_y")}))'
-    gl = f'(`KismetMathLibrary.SelectFloat` (- {x} (.x {d})) (- (.y {d}) {y}) {po})'      # дальняя стена коридора закрывает глубину комнаты от камеры
-    dal = f'(`KismetMathLibrary.VSizeXY` (`KismetMathLibrary.MakeVector` (- {x} _x) (- {y} _y) 0.0))'      # дальше просвет в перекрытии уже закрыт
-    bok = f'({AB} (- (+ {a("_y", "_x")} (* (- {a(y, x)} {a("_y", "_x")}) {t})) {a(f"(.y {d})", f"(.x {d})")}))'      # насколько луч прошёл мимо середины двери
-    return f'(and (and (> {g("Vzglyad", k)} 0.3) (and (< {gl} 190.0) (< {dal} 515.0))) (and (and (> {t} 0.0) (< {t} 1.0)) (< {bok} 62.0)))'
 zapisat(P, f"""(event `self.ReceiveBeginPlay`
   (set `self.Komnata` -1)
+  (set `self.Svet` (`GameplayStatics.GetActorOfClass` "/Game/NashaIgra/Korabl/BP_Svet_korablya.BP_Svet_korablya_C"))
   (for _k (`self.Kryshki`)
     (`KismetArrayLibrary.Array_Add` (`self.Zakryto`) 1.0)
-    (`KismetArrayLibrary.Array_Add` (`self.Vzglyad`) 0.0)
-    (`KismetArrayLibrary.Array_Add` (`self.Vzglyad_cel`) 0.0)
-    (`KismetArrayLibrary.Array_Add` (`self.Dver`) (`KismetMathLibrary.MakeVector` 0.0 0.0 0.0))
     (bind _c (`Actor.GetComponentByClass` :self _k :ComponentClass "/Script/Engine.StaticMeshComponent"))
     (bind _m (`PrimitiveComponent.CreateDynamicMaterialInstance` _c 0 null "None"))
     (`MaterialInstanceDynamic.SetScalarParameterValue` _m "Zakryto" 1.0)
-    (`MaterialInstanceDynamic.SetScalarParameterValue` _m "Pol" {g('Pol', '(`KismetArrayLibrary.Array_Length` (`self.Materialy`))')})
     (`KismetArrayLibrary.Array_Add` (`self.Materialy`) _m))
   (for _v (`self.Veshchi`)
     (`KismetArrayLibrary.Array_Add` (`self.Spryatano`) false)))
@@ -46,21 +35,14 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
       (bind _et (`KismetMathLibrary.Round` (.z _o)))
       (if (and (== _et (`self.Yarus`)) (and (and (>= _x (.x _o)) (<= _x (.x _d))) (and (>= _y (.y _o)) (<= _y (.y _d)))))
         (set `self.Komnata` {NM}))
-      ; Открыта комната героя, коридор с лестницей его яруса и лестница ярусом ниже, она видна в проём
-      (bind _otkr (or (== (`self.Komnata`) {NM}) (and {g('Prohod', NM)} (and (>= (`self.Komnata`) 0) (or (== _et (`self.Yarus`)) (== _et (- (`self.Yarus`) 1)))))))
+      ; Внутри корабля открыт весь ярус героя и лестница ярусом ниже, она видна в проём
+      (bind _otkr (and (>= (`self.Komnata`) 0) (and (not {g('Zapert', NM)}) (or (== _et (`self.Yarus`)) (and {g('Prohod', NM)} (== _et (- (`self.Yarus`) 1)))))))
       (bind _bylo {g('Zakryto', NM)})
       (bind _stalo (`KismetMathLibrary.FInterpTo_Constant` _bylo (`KismetMathLibrary.SelectFloat` 0.0 1.0 _otkr) DeltaSeconds (/ 1.0 (`self.Vremya_s`))))
       (bind _m {g('Materialy', NM)})
       (if (!= _bylo _stalo)
         (`KismetArrayLibrary.Array_Set` (`self.Zakryto`) {NM} _stalo false)
         (`MaterialInstanceDynamic.SetScalarParameterValue` _m "Zakryto" _stalo))
-      (bind _v1 {g('Vzglyad', NM)})
-      (bind _v2 (`KismetMathLibrary.FInterpTo_Constant` _v1 {g('Vzglyad_cel', NM)} DeltaSeconds 4.0))
-      (if (or (> _v1 0.0) (> _v2 0.0))
-        (`KismetArrayLibrary.Array_Set` (`self.Vzglyad`) {NM} _v2 false)
-        (`MaterialInstanceDynamic.SetScalarParameterValue` _m "Vzglyad" _v2)
-        (`MaterialInstanceDynamic.SetVectorParameterValue` _m "Geroy" (`KismetMathLibrary.MakeColor` _x _y _z 1.0))
-        (`MaterialInstanceDynamic.SetVectorParameterValue` _m "Dver" (`KismetMathLibrary.MakeColor` (.x {g('Dver', NM)}) (.y {g('Dver', NM)}) (.z {g('Dver', NM)}) 1.0)))
       (bind _k {g('Kryshki', NM)})
       (bind _pryat (or (<= _stalo 0.0) (> _et (`self.Yarus`))))
       (if (!= _pryat (`Actor.bHidden` _k)) (`Actor.SetActorHiddenInGame` :self _k :bNewHidden _pryat))
@@ -68,17 +50,7 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
     (set `self.Schyot` (- (`self.Schyot`) DeltaSeconds))
     (if (<= (`self.Schyot`) 0.0)
       (set `self.Schyot` 0.08)
-      ; Рядом с дверью видно часть соседней комнаты
-      (set `self.Nomer` 0)
-      (for _o2 (`self.Ot`)
-        (`KismetArrayLibrary.Array_Set` (`self.Vzglyad_cel`) {NM} 0.0 false)
-        (set `self.Nomer` (+ {NM} 1)))
-      (set `self.Nomer` 0)
-      (for _dv (`self.Dveri`)
-        (if (and (== {g('Dveri_iz', NM)} (`self.Komnata`)) (< (+ ({AB} (- (.x _dv) _x)) ({AB} (- (.y _dv) _y))) 380.0))
-          (`KismetArrayLibrary.Array_Set` (`self.Vzglyad_cel`) {g('Dveri_kuda', NM)} 1.0 false)
-          (`KismetArrayLibrary.Array_Set` (`self.Dver`) {g('Dveri_kuda', NM)} _dv false))
-        (set `self.Nomer` (+ {NM} 1)))
+      (bind (_sv _svok) (cast `/Game/NashaIgra/Korabl/BP_Svet_korablya` (`self.Svet`) :!pure true))
       (set `self.Nomer` 0)
       (for _v (`self.Veshchi`)
         (if (`KismetSystemLibrary.IsValid` _v)
@@ -88,12 +60,11 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
           (if (== _vid 1)
             (set `self.Vidno` (or (== _k1 (`self.Komnata`)) (and (>= _k2 0) (== _k2 (`self.Komnata`)))))
             (else
-              (set `self.Vidno` (or (< {g('Zakryto', '_k1')} 0.75) (and (>= _k2 0) (< {g('Zakryto', '(`KismetMathLibrary.Max` _k2 0)')} 0.75))))
-              (if (and (not (`self.Vidno`)) (> {g('Vzglyad', '_k1')} 0.05))
-                (if (== _vid 3)
-                  (bind _tc {g('Tochki', NM)})
-                  (set `self.Vidno` {skvoz('_k1', '(.x _tc)', '(.y _tc)')})
-                  (else (set `self.Vidno` true))))))
+              (set `self.Vidno` (or (< {g('Zakryto', '_k1')} 0.75) (and (>= _k2 0) (< {g('Zakryto', '(`KismetMathLibrary.Max` _k2 0)')} 0.75))))))
+          (if (and _svok (== _vid 2))
+            (if (or (== _k1 (`self.Komnata`)) {g('Prohod', '_k1')})
+              (`KismetArrayLibrary.Array_RemoveItem` (`/Game/NashaIgra/Korabl/BP_Svet_korablya.Tusklye` _sv) _v)
+              (else (`KismetArrayLibrary.Array_AddUnique` (`/Game/NashaIgra/Korabl/BP_Svet_korablya.Tusklye` _sv) _v))))
           (if (`self.Vidno`)
             (if {g('Spryatano', NM)}
               (`Actor.SetActorHiddenInGame` :self _v :bNewHidden false)
@@ -115,10 +86,10 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
           (if (and (not (`self.Vidno`)) (and (>= (`self.Komnata`) 0) (== _lya (`self.Yarus`))))
             (set `self.Nomer` 0)
             (for _a (`self.Ot`)
-              (if (and (== (`KismetMathLibrary.Round` (.z _a)) _lya) (or (< {g('Zakryto', NM)} 0.75) (> {g('Vzglyad', NM)} 0.05)))
+              (if (and (== (`KismetMathLibrary.Round` (.z _a)) _lya) (< {g('Zakryto', NM)} 0.75))
                 (bind _b {g('Do', NM)})
                 (if (and (and (> _lx (- (.x _a) 10.0)) (< _lx (+ (.x _b) 10.0))) (and (> _ly (- (.y _a) 10.0)) (< _ly (+ (.y _b) 10.0))))
-                  (if (or (< {g('Zakryto', NM)} 0.75) {skvoz(NM, '_lx', '_ly')}) (set `self.Vidno` true))))
+                  (set `self.Vidno` true)))
               (set `self.Nomer` (+ {NM} 1))))
           (bind _my (`KismetArrayLibrary.Array_Contains` (`self.Lyudi_spryatany`) _l))
           (if (`self.Vidno`)
@@ -129,3 +100,4 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
               (`Actor.SetActorHiddenInGame` :self _l :bNewHidden true)
               (`KismetArrayLibrary.Array_AddUnique` (`self.Lyudi_spryatany`) _l))))))))
 """)
+B.remove_unused_variables(b); B.compile_blueprint(b); EAL.save_asset(P)

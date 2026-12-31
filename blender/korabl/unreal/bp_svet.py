@@ -23,8 +23,10 @@ for a in (('Lampy', 'Array of LocalLightComponent Object Reference', 'Лампы
 for a in (('Luchi', 'Array of MaterialInstanceDynamic Object Reference', 'Луч под каждой лампой, порядок как в Lampy. Пусто, если луча нет'), ('Plafony', 'Array of MaterialInstanceDynamic Object Reference', 'Стекло плафона каждой лампы'), ('Goryat', 'Array of LocalLightComponent Object Reference', 'Лампы, которые горят прямо сейчас'),
           ('Nayden_luch', 'MaterialInstanceDynamic Object Reference', 'Для сборки списка Luchi'), ('Nayden_plafon', 'MaterialInstanceDynamic Object Reference', 'Для сборки списка Plafony'), ('Kapriz', 'LocalLightComponent Object Reference', 'Лампа, которая сейчас мигает или потускнела'), ('Kapriz_t', 'r', 'Сколько секунд она уже капризничает'), ('Kapriz_s', 'r', 'Сколько секунд она будет капризничать'), ('Kapriz_mig', 'b', 'Да: мигает, нет: тускнеет'), ('Pauza', 'r', 'Секунды до следующего каприза'), ('Proshlo', 'r', 'Секунды с прошлой проверки ламп')): var(b, *a)
 for a in (('Pauza_ot', 'r', 'Не раньше чем через столько секунд какая-нибудь лампа мигнёт или потускнеет'), ('Pauza_do', 'r', 'И не позже чем через столько'), ('Sila_lucha', 'r', 'Яркость видимого луча под лампой'), ('Tusklee', 'r', 'На какую долю лампа тускнеет: 0.15 это 15 процентов')): var(b, *a, True)
+for a in (('Tusklye', 'Array of Actor Object Reference', 'Лампы соседних комнат: горят вполсилы. Список ведёт BP_Komnaty'), ('Sila_seychas', 'Array of Float (double-precision)', 'Доля силы каждой лампы прямо сейчас, порядок как в Lampy')): var(b, *a)
+var(b, 'V_polumrake', 'r', 'Доля силы ламп в соседних комнатах', True)
 var(b, 'Dalnost_sm', 'r', 'Дальше этого лампы не горят, их всё равно не видно', True)
-B.compile_blueprint(b); unreal.get_default_object(unreal.load_object(None, ob(P)+'_C')).set_editor_property('Dalnost_sm', 1000.0); d = unreal.get_default_object(unreal.load_object(None, ob(P)+'_C')); [d.set_editor_property(k, v) for k, v in dict(Pauza_ot=9.0, Pauza_do=22.0, Tusklee=.15, Sila_lucha=.4).items()]
+B.compile_blueprint(b); unreal.get_default_object(unreal.load_object(None, ob(P)+'_C')).set_editor_property('Dalnost_sm', 1000.0); d = unreal.get_default_object(unreal.load_object(None, ob(P)+'_C')); [d.set_editor_property(k, v) for k, v in dict(Pauza_ot=9.0, Pauza_do=22.0, Tusklee=.15, Sila_lucha=.4, V_polumrake=.4).items()]
 C = lambda *c: ''.join(f'      (`KismetSystemLibrary.ExecuteConsoleCommand` "{x}" null)\n' for x in c)
 MAX = ('sg.GlobalIlluminationQuality 2', 'sg.ReflectionQuality 2', 'sg.ShadowQuality 3', 'sg.PostProcessQuality 3', 'sg.TextureQuality 3', 'sg.EffectsQuality 3', 'sg.ShadingQuality 3', 'r.Lumen.DiffuseIndirect.Allow 1', 'r.Lumen.Reflections.Allow 1', 'r.ScreenPercentage 0')
 SLAB = ('sg.GlobalIlluminationQuality 0', 'sg.ReflectionQuality 0', 'sg.ShadowQuality 1', 'sg.PostProcessQuality 1', 'sg.TextureQuality 1', 'sg.EffectsQuality 1', 'sg.ShadingQuality 1', 'r.Lumen.DiffuseIndirect.Allow 0', 'r.Lumen.Reflections.Allow 0', 'r.ScreenPercentage 60')
@@ -51,6 +53,7 @@ DSL = """(event `Primenit_grafiku`
       (if (`KismetSystemLibrary.IsValid` _c)
         (`KismetArrayLibrary.Array_Add` (`self.Lampy`) _c)
         (`KismetArrayLibrary.Array_Add` (`self.Sila`) (`LightComponentBase.Intensity` _c))
+        (`KismetArrayLibrary.Array_Add` (`self.Sila_seychas`) 1.0)
         (set `self.Nayden_luch` null)
         (set `self.Nayden_plafon` null)
         (for _p (`Actor.GetAttachedActors` :self _a)
@@ -116,7 +119,8 @@ DSL = """(event `Primenit_grafiku`
         (if _gorit
           (`KismetArrayLibrary.Array_Add` (`self.Goryat`) _l)
           (bind _nom (`KismetArrayLibrary.Array_Find` (`self.Lampy`) _l))
-          (bind _s (`KismetArrayLibrary.Array_Get` (`self.Sila`) _nom))
+          (`KismetArrayLibrary.Array_Set` (`self.Sila_seychas`) _nom (`KismetMathLibrary.FInterpTo_Constant` (`KismetArrayLibrary.Array_Get` (`self.Sila_seychas`) _nom) (`KismetMathLibrary.SelectFloat` (`self.V_polumrake`) 1.0 (`KismetArrayLibrary.Array_Contains` (`self.Tusklye`) (`ActorComponent.GetOwner` _l))) (`self.Proshlo`) 2.0) false)
+          (bind _s (* (`KismetArrayLibrary.Array_Get` (`self.Sila`) _nom) (`KismetArrayLibrary.Array_Get` (`self.Sila_seychas`) _nom)))
           (bind _avar (and (< _lz -360.0) (not (`self.Generator_rabotaet`))))
           (bind _vkl (`KismetMathLibrary.SelectFloat` (* (- 1.0 (`self.Avariya`)) _drozh) 1.0 (and (< _lz -360.0) (> (`self.Avariya`) 0.0))))
           (bind _k (`KismetMathLibrary.SelectFloat` (+ 1.8 (* 0.4 (`KismetMathLibrary.Sin` (* _t 2.2)))) (* _vkl (`KismetMathLibrary.SelectFloat` _kapriz_k 1.0 (== _l (`self.Kapriz`)))) _avar))
