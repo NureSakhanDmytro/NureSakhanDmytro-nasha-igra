@@ -89,3 +89,13 @@ Obed_po_svyazi_snova,Geroy,"Повар, по громкой связи","{Imya},
 Obed_na_zdorovye,Povar,Повар,"На здоровье! Проголодаешься, приходи ещё.",0.94,None,,None,,None,,None
 Kapitan_k_dizelistu,Kapitan,Капитан,"А теперь спустись в самый низ, в машинное отделение. Спроси у дизелиста, не нужна ли ему помощь.",0.9,None,,None,,None,,None
 Kapitan_k_mekhaniku,Kapitan,Капитан,"И подойди к механику, он в машинном отделении. У него к тебе дело.",0.9,None,,None,,None,,None
+Svet_Administrator,Administrator,Администратор,Эй! Я вообще-то на рации. Мне теперь на ощупь кнопки искать?,1.03,None,,None,,None,,None
+Svet_Administrator_snova,Administrator,Администратор,"Опять? Ну всё, ночью буду храпеть громче тебя.",1.03,None,,None,,None,,None
+Svet_Povar,Povar,Повар,"Свет верни! У меня нож в руках, а пальцев всего десять!",0.94,None,,None,,None,,None
+Svet_Povar_snova,Povar,Повар,"Ещё раз щёлкнешь, и в борще будет сюрприз.",0.94,None,,None,,None,,None
+Svet_Vrach_1,Vrach_1,Врач,Кто выключил свет? Я же бинты считала! Теперь всё сначала...,1.15,None,,None,,None,,None
+Svet_Vrach_1_snova,Vrach_1,Врач,"Так, у кого-то руки чешутся. Могу выписать мазь.",1.15,None,,None,,None,,None
+Svet_Vrach_2,Vrach_2,Второй врач,"Включи, пожалуйста. В темноте я тебе не то лекарство дам.",0.96,None,,None,,None,,None
+Svet_Vrach_2_snova,Vrach_2,Второй врач,Глаза береги. Запасных у меня нет.,0.96,None,,None,,None,,None
+Svet_Uchenyy_3,Uchenyy_3,Третий научный сотрудник,Кто?! Я полчаса микроскоп настраивал! Включи немедленно!,0.9,None,,None,,None,,None
+Svet_Uchenyy_3_snova,Uchenyy_3,Третий научный сотрудник,Вон из лаборатории! И свет включи!,0.9,None,,None,,None,,None
