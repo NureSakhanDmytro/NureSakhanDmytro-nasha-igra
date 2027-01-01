@@ -187,7 +187,9 @@ def tekst(n, kuda, t, razmer=17, zhirnyy=False, cvet=(1, 1, 1), **kw):
 def razmer(o, **k): [(o.set_editor_property('override_'+a+'_override', True), o.set_editor_property(a+'_override', x)) for a, x in k.items()]
 FILL = u.SlateChildSize(value=1.0, size_rule=u.SlateSizeRule.FILL); SERYY = (.6, .68, .78)
 koren = vid(u.Overlay, 'Koren'); koren.set_editor_property('visibility', u.SlateVisibility.SELF_HIT_TEST_INVISIBLE)
-c = tekst('Podskazka', koren, '', 15, True, peremennaya=True, horizontal_alignment=HA.H_ALIGN_LEFT, vertical_alignment=VA.V_ALIGN_TOP, padding=u.Margin(28, 188, 0, 0)); c.set_editor_property('visibility', u.SlateVisibility.HIT_TEST_INVISIBLE)
+# Подсказка про новую вещь: внизу посередине, на тёмной плашке
+f = vid(u.Border, 'Fon_podskazki', koren, True, horizontal_alignment=HA.H_ALIGN_CENTER, vertical_alignment=VA.V_ALIGN_BOTTOM, padding=u.Margin(0, 0, 0, 120)); f.set_editor_property('brush_color', u.LinearColor(.012, .02, .032, .85)); f.set_editor_property('padding', u.Margin(24, 12, 24, 13)); f.set_editor_property('visibility', u.SlateVisibility.HIT_TEST_INVISIBLE); f.set_editor_property('render_opacity', 0.0)
+tekst('Podskazka', f, '', 22, True, peremennaya=True)
 # Окно почти на весь экран (решение Димы): игра позади размыта и притемнена, лист полупрозрачный, поэтому её видно не до конца
 MUTNO, TEMNO, LIST = 3.0, .45, .6
 VES = dict(horizontal_alignment=HA.H_ALIGN_FILL, vertical_alignment=VA.V_ALIGN_FILL)
@@ -225,7 +227,7 @@ for n in ('Kurtka', 'Pirozhok'):
 UM.compile_widget_blueprint(w)
 TXT = lambda x: f'(`KismetTextLibrary.Conv_StringToText` {x})'; SKL = lambda *a: a[0] if len(a) == 1 else f'(`KismetStringLibrary.Concat_StrStr` {a[0]} {SKL(*a[1:])})'; VYB = lambda c, a, b: f'(`KismetMathLibrary.SelectString` {a} {b} {c})'
 VIDNO = lambda o, c, da='SelfHitTestInvisible': f'(`Widget.SetVisibility` (`self.{o}`) (select `bool` {c} :`true` (enumliteral `ESlateVisibility` "{da}") :`false` (enumliteral `ESlateVisibility` "Collapsed")))'
-NOVOE = lambda chto: f"""(`TextBlock.SetText` (`self.Podskazka`) {TXT(SKL('"["', f'(`{KV}.Podpis` "Inventar")', f'"] Инвентарь: {chto}"'))})
+NOVOE = lambda chto: f"""(`TextBlock.SetText` (`self.Podskazka`) {TXT(SKL(f'"{chto} в инвентаре. Нажмите "', f'(`{KV}.Podpis` "Inventar")', '", чтобы открыть инвентарь"'))})
       (set `self.Podskazka_sek` 8.0)"""
 zapisat(W, f"""; Вызывает BP_Inventar один раз в начале игры
 (event `Nachat`
@@ -253,15 +255,15 @@ zapisat(W, f"""; Вызывает BP_Inventar один раз в начале и
     (set `self.Geroy` _g)
     (bind _pir (`{INV}.Skolko` (`{GER}.Inventar` _g) "Pirozhok"))
     (bind _est_k (and (`KismetSystemLibrary.IsValid` (`self.Kurtka`)) (`{KRK}.U_geroya` (`self.Kurtka`))))
-    ; Появилась новая вещь: подсказка слева вверху напоминает клавишу
+    ; Появилась новая вещь: подсказка внизу говорит, какой клавишей открыть инвентарь (просьба Димы)
     (if (and _est_k (not (`self.Bylo_kurtka`)))
-      {NOVOE('куртка')})
+      {NOVOE('Куртка')})
     (if (> _pir (`self.Bylo_pirozhkov`))
-      {NOVOE('пирожок')})
+      {NOVOE('Пирожок')})
     (set `self.Bylo_kurtka` _est_k)
     (set `self.Bylo_pirozhkov` _pir)
     (set `self.Podskazka_sek` (`KismetMathLibrary.FMax` 0.0 (- (`self.Podskazka_sek`) Dt)))
-    (`Widget.SetRenderOpacity` (`self.Podskazka`) (`KismetMathLibrary.FClamp` (`self.Podskazka_sek`) 0.0 1.0))
+    (`Widget.SetRenderOpacity` (`self.Fon_podskazki`) (`KismetMathLibrary.FClamp` (`self.Podskazka_sek`) 0.0 1.0))
     (if (`self.Otkryto`)
       {VIDNO('Ryad_Kurtka', '_est_k')}
       {VIDNO('Ryad_Pirozhok', '(> _pir 0)')}
@@ -298,7 +300,10 @@ k = shablon(b, 'Svet_geroya'); [k.set_editor_property(x, y) for x, y in dict(int
 zapisat(P, f"""(fn `Zakryt`
   ; Закрыть, если открыто. Зовёт меню настроек, чтобы два окна не спорили за курсор
   (if (`KismetSystemLibrary.IsValid` (`self.Okno`))
-    (if (`{W}.Otkryto` (`self.Okno`)) (`{W}.Pereklyuchit` (`self.Okno`)))))""", 'Zakryt')
+    (if (`{W}.Otkryto` (`self.Okno`)) (`{W}.Pereklyuchit` (`self.Okno`)))
+    ; Подсказка про новую вещь не должна висеть поверх меню
+    (set `{W}.Podskazka_sek` (`self.Okno`) 0.0)
+    (`Widget.SetRenderOpacity` (`{W}.Fon_podskazki` (`self.Okno`)) 0.0)))""", 'Zakryt')
 zapisat(P, f"""(fn `Portret`
   ; Пока окно открыто, камера стоит перед героем и каждый кадр снимает только его: куртка, еда и дрожь видны сразу
   (bind _h (`GameplayStatics.GetPlayerPawn` 0))
