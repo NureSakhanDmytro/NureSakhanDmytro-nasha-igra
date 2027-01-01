@@ -174,17 +174,27 @@ def razmer(o, **k): [(o.set_editor_property('override_'+a+'_override', True), o.
 FILL = u.SlateChildSize(value=1.0, size_rule=u.SlateSizeRule.FILL); SERYY = (.6, .68, .78)
 koren = vid(u.Overlay, 'Koren'); koren.set_editor_property('visibility', u.SlateVisibility.SELF_HIT_TEST_INVISIBLE)
 c = tekst('Podskazka', koren, '', 15, True, peremennaya=True, horizontal_alignment=HA.H_ALIGN_LEFT, vertical_alignment=VA.V_ALIGN_TOP, padding=u.Margin(28, 188, 0, 0)); c.set_editor_property('visibility', u.SlateVisibility.HIT_TEST_INVISIBLE)
-okno = vid(u.SizeBox, 'Okno', koren, True, horizontal_alignment=HA.H_ALIGN_LEFT, vertical_alignment=VA.V_ALIGN_CENTER, padding=u.Margin(28, 0, 0, 0)); razmer(okno, width=500.0); okno.set_editor_property('visibility', u.SlateVisibility.COLLAPSED)
-l = vid(u.Border, 'List', okno); l.set_editor_property('brush_color', u.LinearColor(.012, .02, .032, .94)); l.set_editor_property('padding', u.Margin(24, 18, 24, 18)); st = vid(u.VerticalBox, 'Stolbik', l)
-tekst('Zagolovok', st, 'Инвентарь', 26, True, padding=u.Margin(0, 0, 0, 12))
-tekst('Pusto', st, 'Пока ничего нет', 16, cvet=SERYY, peremennaya=True, padding=u.Margin(0, 4, 0, 12))
+# Окно почти на весь экран (решение Димы): игра позади размыта и притемнена, лист полупрозрачный, поэтому её видно не до конца
+MUTNO, TEMNO, LIST = 3.0, .45, .6
+VES = dict(horizontal_alignment=HA.H_ALIGN_FILL, vertical_alignment=VA.V_ALIGN_FILL)
+okno = vid(u.Overlay, 'Okno', koren, True, **VES); okno.set_editor_property('visibility', u.SlateVisibility.COLLAPSED)
+o = vid(u.BackgroundBlur, 'Razmytie', okno, **VES); o.set_editor_property('blur_strength', MUTNO)
+o = vid(u.Border, 'Temnota', okno, **VES); o.set_editor_property('brush_color', u.LinearColor(0, .004, .01, TEMNO))
+l = vid(u.Border, 'List', okno, padding=u.Margin(80, 56, 80, 56), **VES); l.set_editor_property('brush_color', u.LinearColor(.012, .02, .032, LIST)); l.set_editor_property('padding', u.Margin(44, 30, 44, 36)); st = vid(u.VerticalBox, 'Stolbik', l)
+h = vid(u.HorizontalBox, 'Shapka', st, padding=u.Margin(0, 0, 0, 26))
+tekst('Zagolovok', h, 'Инвентарь', 36, True, size=FILL, vertical_alignment=VA.V_ALIGN_CENTER)
+tekst('Kak_zakryt', h, '', 18, cvet=SERYY, peremennaya=True, vertical_alignment=VA.V_ALIGN_CENTER)
+tekst('Pusto', st, 'Пока ничего нет', 22, cvet=SERYY, peremennaya=True)
+polka = vid(u.HorizontalBox, 'Polka', st)
 def ryad(n, imya, knopka):
-    f = vid(u.Border, 'Ryad_'+n, st, True, padding=u.Margin(0, 0, 0, 8)); f.set_editor_property('brush_color', u.LinearColor(.03, .05, .08, 1)); f.set_editor_property('padding', u.Margin(10, 8, 12, 8)); h = vid(u.HorizontalBox, 'Vryad_'+n, f)
-    b = vid(u.SizeBox, 'Mesto_'+n, h, vertical_alignment=VA.V_ALIGN_CENTER); razmer(b, width=68.0, height=68.0); k = vid(u.Image, 'Znak_'+n, b); k.set_brush_from_texture(u.load_asset(I+'T_Znak_'+n))
-    v = vid(u.VerticalBox, 'Slova_'+n, h, size=FILL, vertical_alignment=VA.V_ALIGN_CENTER, padding=u.Margin(14, 0, 10, 0)); tekst('Imya_'+n, v, imya, 18, True, peremennaya=True); tekst('Pro_'+n, v, '', 14, cvet=SERYY, peremennaya=True).set_editor_property('auto_wrap_text', True)
-    k = vid(u.Button, 'Knopka_'+n, h, True, vertical_alignment=VA.V_ALIGN_CENTER); k.set_editor_property('is_focusable', False); k.set_editor_property('background_color', u.LinearColor(.16, .24, .34, 1)); tekst('Slovo_'+n, k, knopka, 16, True, peremennaya=True, padding=u.Margin(12, 3, 12, 4))
+    "Карточка вещи: картинка, имя, что с ней сейчас и кнопка"
+    r = vid(u.SizeBox, 'Ryad_'+n, polka, True, padding=u.Margin(0, 0, 24, 0), vertical_alignment=VA.V_ALIGN_TOP); razmer(r, width=290.0)
+    f = vid(u.Border, 'Karta_'+n, r); f.set_editor_property('brush_color', u.LinearColor(.03, .05, .08, .88)); f.set_editor_property('padding', u.Margin(20, 18, 20, 20)); v = vid(u.VerticalBox, 'Vstolb_'+n, f)
+    b = vid(u.SizeBox, 'Mesto_'+n, v, horizontal_alignment=HA.H_ALIGN_CENTER); razmer(b, width=190.0, height=190.0); k = vid(u.Image, 'Znak_'+n, b); k.set_brush_from_texture(u.load_asset(I+'T_Znak_'+n))
+    tekst('Imya_'+n, v, imya, 24, True, peremennaya=True, padding=u.Margin(0, 12, 0, 2))
+    b = vid(u.SizeBox, 'Mesto_pro_'+n, v, padding=u.Margin(0, 0, 0, 12)); razmer(b, height=50.0); tekst('Pro_'+n, b, '', 17, cvet=SERYY, peremennaya=True).set_editor_property('auto_wrap_text', True)
+    k = vid(u.Button, 'Knopka_'+n, v, True, horizontal_alignment=HA.H_ALIGN_FILL); k.set_editor_property('is_focusable', False); k.set_editor_property('background_color', u.LinearColor(.16, .24, .34, 1)); tekst('Slovo_'+n, k, knopka, 20, True, peremennaya=True, horizontal_alignment=HA.H_ALIGN_CENTER, padding=u.Margin(12, 6, 12, 7))
 ryad('Kurtka', 'Куртка', 'Надеть'); ryad('Pirozhok', 'Пирожок', 'Съесть')
-tekst('Kak_zakryt', st, '', 14, cvet=SERYY, peremennaya=True, padding=u.Margin(0, 6, 0, 0))
 for a in (('Otkryto', 'b', 'Окно открыто. Игра при этом идёт дальше'), ('Geroy', GER+' Object Reference', 'Герой'), ('Kurtka', KRK+' Object Reference', 'Знает, есть ли у героя куртка. Вне корабля пусто'), ('Volna', VOL+' Object Reference', 'Знает, мокрая ли куртка'),
           ('Bylo_kurtka', 'b', 'Была ли куртка у героя в прошлом кадре'), ('Bylo_pirozhkov', 'i', 'Сколько пирожков было в прошлом кадре'), ('Podskazka_sek', 'r', 'Сколько секунд ещё видно подсказку про новую вещь')): var(w, *a)
 UM.compile_widget_blueprint(w)
@@ -266,7 +276,7 @@ zapisat(P, f"""(fn `Zakryt`
 zapisat(P, f"""(event `self.ReceiveBeginPlay`
   (bind _w (`|CreateWidget` "{ob(W)}_C" (`GameplayStatics.GetPlayerController` 0)))
   (set `self.Okno` _w)
-  (`UserWidget.AddToViewport` _w 20)
+  (`UserWidget.AddToViewport` _w 60)
   (`{W}.Nachat` _w))
 
 (event `self.ReceiveTick` (params (DeltaSeconds))
