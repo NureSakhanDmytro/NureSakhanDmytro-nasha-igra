@@ -20,6 +20,8 @@ def pravka(put, *zameny):
     e = str(t('Edit', revision=v['revision'], edits=[dict(oldString=a, newString=b) for a, b in nado]).get_editor_property('error') or '')
     print('OSHIBKA '+e[:1500] if e else 'GOTOV', put, len(nado)); B.compile_blueprint(u.load_asset(put)); EAL.save_asset(put)
 
+YARKOST, SVET_GEROYA = 1.3, 60.0  # портрет героя: общая яркость и сила его лампы
+
 # --- что несёт герой ---
 var(u.load_asset(INV), 'Predmety', 'Map of Name to Integer', 'Что герой несёт с собой и сколько. Куртки здесь нет, о ней знает BP_Kurtka_na_kryuchke'); B.compile_blueprint(u.load_asset(INV))
 zapisat(INV, """(fn `Skolko` (params (Predmet :type Name)) (returns (Kolichestvo :type Integer))
@@ -156,8 +158,20 @@ pravka(GOL, ("""  (set `self.Obed` _returnvalue_3))""", f"""  (set `self.Obed` _
 pravka(OBD, (f"(select `bool` (< (`{VYZ}.Golod`", f"(select `bool` (or (== (`self.Poel`) 0) (< (`{VYZ}.Golod`", "(or (== (`self.Poel`) 0)"),
   (f"(* 0.9 (`{VYZ}.Golod_max` (`{GER}.Vyzhivanie` _asbp_personazh))))", f"(* 0.9 (`{VYZ}.Golod_max` (`{GER}.Vyzhivanie` _asbp_personazh)))))", "(or (== (`self.Poel`) 0)"))
 
+# --- портрет: камера в BP_Inventar снимает самого героя в RT_Geroy, M_Portret убирает фон ---
+if not EAL.does_asset_exist(I+'RT_Geroy'): AT.create_asset('RT_Geroy', I[:-1], u.TextureRenderTarget2D, u.TextureRenderTargetFactoryNew())
+t = u.load_asset(I+'RT_Geroy'); [t.set_editor_property(k, v) for k, v in dict(render_target_format=u.TextureRenderTargetFormat.RTF_RGBA16F, size_x=720, size_y=1200, clear_color=u.LinearColor(0, 0, 0, 1)).items()]; EAL.save_asset(I+'RT_Geroy', False)
+ME = u.MaterialEditingLibrary; MP = u.MaterialProperty
+m = u.load_asset(I+'M_Portret') if EAL.does_asset_exist(I+'M_Portret') else AT.create_asset('M_Portret', I[:-1], u.Material, u.MaterialFactoryNew())
+ME.delete_all_material_expressions(m); m.set_editor_property('material_domain', u.MaterialDomain.MD_UI); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT)
+e = ME.create_material_expression(m, u.MaterialExpressionTextureSample, -700, 0); e.set_editor_property('texture', t); e.set_editor_property('sampler_type', u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+f = ME.create_material_expression(m, u.MaterialExpressionCustom, -350, 0); f.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT3); vh = [u.CustomInput(), u.CustomInput()]; [x.set_editor_property('input_name', y) for x, y in zip(vh, 'CK')]; f.set_editor_property('inputs', vh); f.set_editor_property('code', 'return 1 - exp(-C * K);')  # яркое не выгорает в белое
+k = ME.create_material_expression(m, u.MaterialExpressionScalarParameter, -700, 300); k.set_editor_property('parameter_name', 'Yarkost'); k.set_editor_property('default_value', YARKOST)
+n = ME.create_material_expression(m, u.MaterialExpressionOneMinus, -350, 250); ME.connect_material_expressions(e, 'RGB', f, 'C'); ME.connect_material_expressions(k, '', f, 'K'); ME.connect_material_expressions(e, 'A', n, '')
+ME.connect_material_property(f, '', MP.MP_EMISSIVE_COLOR); ME.connect_material_property(n, '', MP.MP_OPACITY); ME.recompile_material(m); EAL.save_asset(I+'M_Portret', False)
+
 # --- окно ---
-W = I+'WBP_Inventar'
+W = I+'WBP_Inventar'  # если меняете раскладку, удалите WBP_Inventar и BP_Inventar, после этого скрипта запустите nastroyki.py
 if not EAL.does_asset_exist(W): UM.create_widget_blueprint(I[:-1], 'WBP_Inventar', u.UserWidget)
 w = u.load_asset(W); HA = u.HorizontalAlignment; VA = u.VerticalAlignment; TR = ob(W)+':WidgetTree.'
 def vid(cls, n, kuda=None, peremennaya=False, **slot):
@@ -184,16 +198,23 @@ l = vid(u.Border, 'List', okno, padding=u.Margin(80, 56, 80, 56), **VES); l.set_
 h = vid(u.HorizontalBox, 'Shapka', st, padding=u.Margin(0, 0, 0, 26))
 tekst('Zagolovok', h, 'Инвентарь', 36, True, size=FILL, vertical_alignment=VA.V_ALIGN_CENTER)
 tekst('Kak_zakryt', h, '', 18, cvet=SERYY, peremennaya=True, vertical_alignment=VA.V_ALIGN_CENTER)
-tekst('Pusto', st, 'Пока ничего нет', 22, cvet=SERYY, peremennaya=True)
-polka = vid(u.HorizontalBox, 'Polka', st)
+telo = vid(u.HorizontalBox, 'Telo', st, size=FILL)
+# Слева герой на полный рост, такой, какой он сейчас. Справа вещи
+b = vid(u.SizeBox, 'Mesto_geroya', telo, padding=u.Margin(0, 0, 40, 0), vertical_alignment=VA.V_ALIGN_FILL); razmer(b, width=490.0)
+f = vid(u.Border, 'Fon_geroya', b); f.set_editor_property('brush_color', u.LinearColor(.03, .05, .08, .55)); f.set_editor_property('padding', u.Margin(8, 8, 8, 8)); f.set_editor_property('horizontal_alignment', HA.H_ALIGN_CENTER); f.set_editor_property('vertical_alignment', VA.V_ALIGN_CENTER)
+b = vid(u.SizeBox, 'Ramka_geroya', f); razmer(b, width=474.0, height=790.0)
+o = vid(u.Image, 'Vid_geroya', b); o.set_brush_from_material(u.load_asset(I+'M_Portret'))
+veshchi = vid(u.VerticalBox, 'Veshchi', telo, size=FILL)
+tekst('Pusto', veshchi, 'Пока ничего нет', 22, cvet=SERYY, peremennaya=True)
+polka = vid(u.HorizontalBox, 'Polka', veshchi)
 def ryad(n, imya, knopka):
     "Карточка вещи: картинка, имя, что с ней сейчас и кнопка"
-    r = vid(u.SizeBox, 'Ryad_'+n, polka, True, padding=u.Margin(0, 0, 24, 0), vertical_alignment=VA.V_ALIGN_TOP); razmer(r, width=290.0)
-    f = vid(u.Border, 'Karta_'+n, r); f.set_editor_property('brush_color', u.LinearColor(.03, .05, .08, .88)); f.set_editor_property('padding', u.Margin(20, 18, 20, 20)); v = vid(u.VerticalBox, 'Vstolb_'+n, f)
-    b = vid(u.SizeBox, 'Mesto_'+n, v, horizontal_alignment=HA.H_ALIGN_CENTER); razmer(b, width=190.0, height=190.0); k = vid(u.Image, 'Znak_'+n, b); k.set_brush_from_texture(u.load_asset(I+'T_Znak_'+n))
-    tekst('Imya_'+n, v, imya, 24, True, peremennaya=True, padding=u.Margin(0, 12, 0, 2))
-    b = vid(u.SizeBox, 'Mesto_pro_'+n, v, padding=u.Margin(0, 0, 0, 12)); razmer(b, height=50.0); tekst('Pro_'+n, b, '', 17, cvet=SERYY, peremennaya=True).set_editor_property('auto_wrap_text', True)
-    k = vid(u.Button, 'Knopka_'+n, v, True, horizontal_alignment=HA.H_ALIGN_FILL); k.set_editor_property('is_focusable', False); k.set_editor_property('background_color', u.LinearColor(.16, .24, .34, 1)); tekst('Slovo_'+n, k, knopka, 20, True, peremennaya=True, horizontal_alignment=HA.H_ALIGN_CENTER, padding=u.Margin(12, 6, 12, 7))
+    r = vid(u.SizeBox, 'Ryad_'+n, polka, True, padding=u.Margin(0, 0, 14, 0), vertical_alignment=VA.V_ALIGN_TOP); razmer(r, width=190.0)
+    f = vid(u.Border, 'Karta_'+n, r); f.set_editor_property('brush_color', u.LinearColor(.03, .05, .08, .88)); f.set_editor_property('padding', u.Margin(12, 10, 12, 12)); v = vid(u.VerticalBox, 'Vstolb_'+n, f)
+    b = vid(u.SizeBox, 'Mesto_'+n, v, horizontal_alignment=HA.H_ALIGN_CENTER); razmer(b, width=92.0, height=92.0); k = vid(u.Image, 'Znak_'+n, b); k.set_brush_from_texture(u.load_asset(I+'T_Znak_'+n))
+    tekst('Imya_'+n, v, imya, 17, True, peremennaya=True, padding=u.Margin(0, 6, 0, 1))
+    b = vid(u.SizeBox, 'Mesto_pro_'+n, v, padding=u.Margin(0, 0, 0, 8)); razmer(b, height=38.0); tekst('Pro_'+n, b, '', 13, cvet=SERYY, peremennaya=True).set_editor_property('auto_wrap_text', True)
+    k = vid(u.Button, 'Knopka_'+n, v, True, horizontal_alignment=HA.H_ALIGN_FILL); k.set_editor_property('is_focusable', False); k.set_editor_property('background_color', u.LinearColor(.16, .24, .34, 1)); tekst('Slovo_'+n, k, knopka, 15, True, peremennaya=True, horizontal_alignment=HA.H_ALIGN_CENTER, padding=u.Margin(8, 3, 8, 4))
 ryad('Kurtka', 'Куртка', 'Надеть'); ryad('Pirozhok', 'Пирожок', 'Съесть')
 for a in (('Otkryto', 'b', 'Окно открыто. Игра при этом идёт дальше'), ('Geroy', GER+' Object Reference', 'Герой'), ('Kurtka', KRK+' Object Reference', 'Знает, есть ли у героя куртка. Вне корабля пусто'), ('Volna', VOL+' Object Reference', 'Знает, мокрая ли куртка'),
           ('Bylo_kurtka', 'b', 'Была ли куртка у героя в прошлом кадре'), ('Bylo_pirozhkov', 'i', 'Сколько пирожков было в прошлом кадре'), ('Podskazka_sek', 'r', 'Сколько секунд ещё видно подсказку про новую вещь')): var(w, *a)
@@ -268,11 +289,38 @@ zapisat(W, f"""; Вызывает BP_Inventar один раз в начале и
 """)
 
 # --- BP_Inventar: создаёт окно и слушает клавишу. Его ставит BP_IgraGameMode, строка в nastroyki.py ---
-P = I+'BP_Inventar'; b = bpnew(P, u.Actor); var(b, 'Okno', W+' Object Reference', 'Окно инвентаря WBP_Inventar'); B.compile_blueprint(b); est_graf(P, 'Zakryt')
+P = I+'BP_Inventar'; b = bpnew(P, u.Actor); var(b, 'Okno', W+' Object Reference', 'Окно инвентаря WBP_Inventar'); var(b, 'Snimaet', 'b', 'Окно открыто, камера снимает героя')
+chast(b, u.SceneCaptureComponent2D, 'Kamera_geroya'); chast(b, u.SpotLightComponent, 'Svet_geroya'); B.compile_blueprint(b); est_graf(P, 'Zakryt'); est_graf(P, 'Portret')
+k = shablon(b, 'Kamera_geroya'); [k.set_editor_property(x, y) for x, y in dict(texture_target=u.load_asset(I+'RT_Geroy'), capture_source=u.SceneCaptureSource.SCS_SCENE_COLOR_HDR, primitive_render_mode=u.SceneCapturePrimitiveRenderMode.PRM_USE_SHOW_ONLY_LIST, capture_every_frame=False, capture_on_movement=False, always_persist_rendering_state=True, fov_angle=15.6).items()]
+q = k.get_editor_property('post_process_settings'); [q.set_editor_property(x, y) for x, y in dict(override_dynamic_global_illumination_method=True, dynamic_global_illumination_method=u.DynamicGlobalIlluminationMethod.NONE, override_reflection_method=True, reflection_method=u.ReflectionMethod.NONE).items()]; k.set_editor_property('post_process_settings', q); k.set_editor_property('post_process_blend_weight', 1.0)
+# Лампа светит только на героя: она на втором канале света, а на нём один герой. Горит, пока окно открыто
+k = shablon(b, 'Svet_geroya'); [k.set_editor_property(x, y) for x, y in dict(intensity_units=u.LightUnits.CANDELAS, intensity=SVET_GEROYA, attenuation_radius=900.0, outer_cone_angle=40.0, inner_cone_angle=20.0, cast_shadows=False, visible=False, light_color=u.Color(r=255, g=240, b=222, a=255), lighting_channels=u.LightingChannels(channel0=False, channel1=True, channel2=False)).items()]
 zapisat(P, f"""(fn `Zakryt`
   ; Закрыть, если открыто. Зовёт меню настроек, чтобы два окна не спорили за курсор
   (if (`KismetSystemLibrary.IsValid` (`self.Okno`))
     (if (`{W}.Otkryto` (`self.Okno`)) (`{W}.Pereklyuchit` (`self.Okno`)))))""", 'Zakryt')
+zapisat(P, f"""(fn `Portret`
+  ; Пока окно открыто, камера стоит перед героем и каждый кадр снимает только его: куртка, еда и дрожь видны сразу
+  (bind _h (`GameplayStatics.GetPlayerPawn` 0))
+  (bind _vid (and (`{W}.Otkryto` (`self.Okno`)) (`KismetSystemLibrary.IsValid` _h)))
+  (if (!= _vid (`self.Snimaet`))
+    (set `self.Snimaet` _vid)
+    (`SceneComponent.SetVisibility` (`self.Svet_geroya`) _vid false)
+    (if _vid
+      (`SceneCaptureComponent.ClearShowOnlyComponents` (`self.Kamera_geroya`))
+      (`SceneCaptureComponent.ShowOnlyActorComponents` (`self.Kamera_geroya`) _h true)
+      (bind _chasti (`Actor.K2_GetComponentsByClass` _h "/Script/Engine.PrimitiveComponent"))
+      (for _c _chasti
+        (bind (_p _ok) (cast `PrimitiveComponent` _c :!pure true))
+        (if _ok (`PrimitiveComponent.SetLightingChannels` _p true true false)))))
+  (if _vid
+    (bind _dir (`KismetMathLibrary.RotateAngleAxis` (`self.GetActorForwardVector` _h) 20.0 (`KismetMathLibrary.MakeVector` 0.0 0.0 1.0)))
+    (bind _centr (+ (`self.K2_GetActorLocation` _h) (`KismetMathLibrary.MakeVector` 0.0 0.0 -6.0)))
+    (bind _kam (+ _centr (`KismetMathLibrary.Multiply_VectorFloat` _dir 430.0)))
+    (bind _pov (`KismetMathLibrary.FindLookAtRotation` _kam _centr))
+    (`SceneComponent.K2_SetWorldLocationAndRotation` (`self.Kamera_geroya`) _kam _pov false false)
+    (`SceneComponent.K2_SetWorldLocationAndRotation` (`self.Svet_geroya`) (+ _kam (`KismetMathLibrary.MakeVector` 0.0 0.0 120.0)) (`KismetMathLibrary.FindLookAtRotation` (+ _kam (`KismetMathLibrary.MakeVector` 0.0 0.0 120.0)) _centr) false false)
+    (`SceneCaptureComponent2D.CaptureScene` (`self.Kamera_geroya`))))""", 'Portret')
 zapisat(P, f"""(event `self.ReceiveBeginPlay`
   (bind _w (`|CreateWidget` "{ob(W)}_C" (`GameplayStatics.GetPlayerController` 0)))
   (set `self.Okno` _w)
@@ -283,6 +331,7 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
   (if (`KismetSystemLibrary.IsValid` (`self.Okno`))
     (if (`PlayerController.WasInputKeyJustPressed` (`GameplayStatics.GetPlayerController` 0) (`{KV}.Klavisha` "Inventar"))
       (`{W}.Pereklyuchit` (`self.Okno`)))
-    (`{W}.Obnovit` (`self.Okno`) DeltaSeconds)))
+    (`{W}.Obnovit` (`self.Okno`) DeltaSeconds)
+    (`self.Portret`)))
 """)
 print('gotovo', bad)
