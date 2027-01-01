@@ -32,12 +32,12 @@ def rebyonok(cls, n, roditel):
     if n in [im(h) for h in hs]: return
     h, _ = SS.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=[x for x in hs if im(x) == roditel][0], new_class=cls, blueprint_context=b)); SS.rename_subobject(h, unreal.Text(n))
 for n in ('Bumaga', 'Foto'): rebyonok(unreal.StaticMeshComponent, n, 'Ruki')
-for a in (('Razgovory', '/Game/NashaIgra/Razgovory/BP_Razgovory Object Reference', 'Кто показывает тексты'), ('Shag', 'i', '0 темнота, 1 фотография, 2 громкоговоритель, 3 темнеет, 4 темно и игра уже включена, 5 светлеет'), ('Sek', 'r', 'Сколько секунд идёт этот шаг'), ('Vsego', 'r', 'Сколько секунд идёт сцена'), ('Povorot', 'r', '0 смотрит на фотографию, 1 на громкоговоритель'),
-          ('Tochka_foto', 'v', 'Где фотография'), ('Tochka_golosa', 'v', 'Где громкоговоритель'), ('Ruki_mesto', 'v', 'Где руки с фотографией в начале'), ('Okna', 'Array of UserWidget Object Reference', 'Надписи, которые спрятала сцена'), ('Nashyol', 'b', 'Громкоговоритель найден на уровне'), ('Kachka', 'CameraShakeBase Object Reference', 'Качка камеры из BP_More. В сцене её сила 0: она рассчитана на камеру игры')): var(b, *a)
-CHISLA = dict(Temno_s=(1.0, 'Сколько секунд в начале темно'), Povorot_s=(1.3, 'За сколько секунд взгляд переходит на громкоговоритель'), Do_povorota_s=(.25, 'Через сколько после начала объявления герой поворачивается'), Zatemnenie_s=(.5, 'За сколько секунд темнеет в конце'), Diafragma_foto=(1.4, 'Чем меньше, тем сильнее размыто за фотографией'), Diafragma_potom=(16.0, 'Диафрагма после поворота: всё резко'), Dyhanie=(1.0, 'Как сильно дышат камера и руки. 0: неподвижны'))
+for a in (('Razgovory', '/Game/NashaIgra/Razgovory/BP_Razgovory Object Reference', 'Кто показывает тексты'), ('Shag', 'i', '0 темнота, 1 фотография, 2 громкоговоритель, 3 темнеет, 4 темно и игра уже включена, 5 светлеет, 6 игра идёт, видна подсказка про настройки'), ('Sek', 'r', 'Сколько секунд идёт этот шаг'), ('Vsego', 'r', 'Сколько секунд идёт сцена'), ('Povorot', 'r', '0 смотрит на фотографию, 1 на громкоговоритель'),
+          ('Tochka_foto', 'v', 'Где фотография'), ('Tochka_golosa', 'v', 'Где громкоговоритель'), ('Ruki_mesto', 'v', 'Где руки с фотографией в начале'), ('Okna', 'Array of UserWidget Object Reference', 'Надписи, которые спрятала сцена'), ('Nashyol', 'b', 'Громкоговоритель найден на уровне'), ('Menyu', '/Game/NashaIgra/Nastroyki/WBP_Nastroyki Object Reference', 'Меню настроек. Его подсказку сцена прячет и показывает после себя'), ('Kachka', 'CameraShakeBase Object Reference', 'Качка камеры из BP_More. В сцене её сила 0: она рассчитана на камеру игры')): var(b, *a)
+CHISLA = dict(Temno_s=(1.0, 'Сколько секунд в начале темно'), Povorot_s=(1.3, 'За сколько секунд взгляд переходит на громкоговоритель'), Do_povorota_s=(.25, 'Через сколько после начала объявления герой поворачивается'), Zatemnenie_s=(.5, 'За сколько секунд темнеет в конце'), Diafragma_foto=(1.4, 'Чем меньше, тем сильнее размыто за фотографией'), Diafragma_potom=(16.0, 'Диафрагма после поворота: всё резко'), Podskazka_s=(10.0, 'Сколько секунд после сцены видна подсказка про настройки'), Dyhanie=(1.0, 'Как сильно дышат камера и руки. 0: неподвижны'))
 for k, (_, tip) in CHISLA.items(): var(b, k, 'r', tip, True)
 var(b, 'Golos_zapas', 'v', 'Где громкоговоритель от Mesto_Krovat, если на уровне его модели нет', True); B.compile_blueprint(b)
-cdo = unreal.get_default_object(gen(P)); [cdo.set_editor_property(k, v) for k, (v, _) in CHISLA.items()]; cdo.set_editor_property('Golos_zapas', V(0, -105, 5))
+cdo = unreal.get_default_object(gen(P)); [cdo.set_editor_property(k, v) for k, (v, _) in CHISLA.items()]; cdo.set_editor_property('Golos_zapas', V(131, 50, 195))
 tg = cdo.get_editor_property('primary_actor_tick'); tg.set_editor_property('tick_group', unreal.TickingGroup.TG_POST_PHYSICS); cdo.set_editor_property('primary_actor_tick', tg)     # после остальных: надписи, которые они показали, сцена прячет в том же кадре
 GLAZA = V(-35, 10, 108); FOTO = V(1, 8, 90)     # глаза героя, сидящего на краю нижней койки, и фотография в его руках
 k = shablon(b, 'Kamera'); k.set_editor_property('relative_location', GLAZA); k.set_editor_property('constrain_aspect_ratio', False)
@@ -104,6 +104,9 @@ DSL = f"""; Игра на время сцены замирает: герой н�
   (bind _okna (`WidgetBlueprintLibrary.GetAllWidgetsOfClass` "/Script/UMG.UserWidget" true))
   (for _o _okna
     (bind (_o2 _eto_menyu) (cast `/Game/NashaIgra/Nastroyki/WBP_Nastroyki` _o :!pure true))
+    (if _eto_menyu
+      (set `self.Menyu` _o2)
+      (`Widget.SetRenderTranslation` (`/Game/NashaIgra/Nastroyki/WBP_Nastroyki.Podskazka` _o2) (`KismetMathLibrary.MakeVector2D` 0.0 -20000.0)))
     (if (not (or (== _o {rz('Vidzhet')}) _eto_menyu))
       (`Widget.SetRenderTranslation` _o (`KismetMathLibrary.MakeVector2D` 0.0 -20000.0))
       (`KismetArrayLibrary.Array_AddUnique` (`self.Okna`) _o))))
@@ -112,6 +115,10 @@ DSL = f"""; Игра на время сцены замирает: герой н�
 (event `Vernut_igru`
 {''.join(tik(p, i, 'true') for i, p in enumerate(GASNUT+(YA, KO)))}  (for _o (`self.Okna`)
     (if (`KismetSystemLibrary.IsValid` _o) (`Widget.SetRenderTranslation` _o (`KismetMathLibrary.MakeVector2D` 0.0 0.0))))
+  ; BP_Nastroyki гасит подсказку через 12 секунд, то есть ещё во время сцены. Поэтому показываем её здесь заново
+  (if (`KismetSystemLibrary.IsValid` (`self.Menyu`))
+    (`Widget.SetRenderTranslation` (`/Game/NashaIgra/Nastroyki/WBP_Nastroyki.Podskazka` (`self.Menyu`)) (`KismetMathLibrary.MakeVector2D` 0.0 0.0))
+    (`Widget.SetVisibility` (`/Game/NashaIgra/Nastroyki/WBP_Nastroyki.Podskazka` (`self.Menyu`)) "HitTestInvisible"))
   (if (`KismetSystemLibrary.IsValid` (`self.Kachka`)) (set `CameraShakeBase.ShakeScale` (`self.Kachka`) 1.0))
   (`self.SetActorHiddenInGame` {G} false)
   (`self.EnableInput` {G} {PC})
@@ -203,9 +210,15 @@ DSL = f"""; Игра на время сцены замирает: герой н�
             (`Widget.SetRenderOpacity` {rz('Vidzhet')} 1.0)
             (`self.Sleduyushchiy` 5)
             {ZATEM('1.0', '0.0', '0.7')})
-          (elif (> (`self.Sek`) 0.9)
-            (`PlayerCameraManager.StopCameraFade` {CM})
-            (`self.K2_DestroyActor`)))))))
+          (elif (== (`self.Shag`) 5)
+            (if (> (`self.Sek`) 0.9)
+              (`PlayerCameraManager.StopCameraFade` {CM})
+              (`self.Sleduyushchiy` 6))
+            (elif (> (`self.Sek`) (`self.Podskazka_s`))
+              (if (`KismetSystemLibrary.IsValid` (`self.Menyu`)) (`Widget.SetVisibility` (`/Game/NashaIgra/Nastroyki/WBP_Nastroyki.Podskazka` (`self.Menyu`)) "Collapsed"))
+              (`self.K2_DestroyActor`))))))))
 """
 if 'Vernut_igru' not in chitat(P, 'EventGraph'): zapisat(P, DSL[:DSL.index('(event `self.ReceiveBeginPlay`')])     # сначала события, которые зовут остальные
-zapisat(P, DSL); B.compile_blueprint(b); EAL.save_asset(P); EAL.save_asset(R); print('STSENA GOTOVA' if not bad else bad)
+zapisat(P, DSL); B.compile_blueprint(b)
+unreal.get_default_object(gen(R)).set_editor_property('SdvigGromkogovoritelya', V(86, 50, 150))     # текст у громкоговорителя на стене, место самой модели задаёт gromkogovoritel.py
+EAL.save_asset(P); EAL.save_asset(R); print('STSENA GOTOVA' if not bad else bad)
