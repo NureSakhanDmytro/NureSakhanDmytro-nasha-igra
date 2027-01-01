@@ -6,14 +6,15 @@ exec(open(os.path.join(KOR, 'korabl', 'unreal', 'bp_obshchee.py'), encoding='utf
 N = '/Game/NashaIgra/Nastroyki'
 # Ходьба и прыжок лежали в шаблоне Epic, его файлы не меняем. Берём копию себе, BP_Nastroyki ставит её вместо шаблонной
 if not EAL.does_asset_exist(N+'/IMC_Khodba'): EAL.duplicate_asset('/Game/Input/IMC_Default', N+'/IMC_Khodba')
-if not EAL.does_asset_exist(N+'/IA_Grafika'): EAL.duplicate_asset('/Game/NashaIgra/Personazh/IA_Kurtka', N+'/IA_Grafika')
-EAL.save_asset(N+'/IA_Grafika', False)
-if not EAL.does_asset_exist(N+'/IMC_Grafika'): AT.create_asset('IMC_Grafika', N, unreal.InputMappingContext, unreal.InputMappingContext_Factory())
-g = unreal.load_asset(N+'/IMC_Grafika'); G = unreal.Key(); G.import_text('G')
-if any(not m.get_editor_property('action') for m in g.get_editor_property('default_key_mappings').get_editor_property('mappings')): g.unmap_all()
-if not g.get_editor_property('default_key_mappings').get_editor_property('mappings'): g.map_key(unreal.load_asset(N+'/IA_Grafika'), G)
+for n, kl in (('Grafika', 'G'), ('Inventar', 'I')):
+    if not EAL.does_asset_exist(f'{N}/IA_{n}'): EAL.duplicate_asset('/Game/NashaIgra/Personazh/IA_Kurtka', f'{N}/IA_{n}')
+    EAL.save_asset(f'{N}/IA_{n}', False)
+    if not EAL.does_asset_exist(f'{N}/IMC_{n}'): AT.create_asset('IMC_'+n, N, unreal.InputMappingContext, unreal.InputMappingContext_Factory())
+    g = unreal.load_asset(f'{N}/IMC_{n}'); G = unreal.Key(); G.import_text(kl)
+    if any(not m.get_editor_property('action') for m in g.get_editor_property('default_key_mappings').get_editor_property('mappings')): g.unmap_all()
+    if not g.get_editor_property('default_key_mappings').get_editor_property('mappings'): g.map_key(unreal.load_asset(f'{N}/IA_{n}'), G)
 IMENA = {N+'/IMC_Khodba': dict(W='Vverkh', S='Vniz', A='Vlevo', D='Vpravo', SpaceBar='Pryzhok'), '/Game/NashaIgra/Personazh/IMC_Personazh': dict(LeftShift='Beg', E='Ispolzovat', RightMouseButton='Kamera', P='Kurtka'),
-         '/Game/NashaIgra/Vyzhivanie/IMC_Bez_kurtki': dict(P='Kurtka_pusto'), N+'/IMC_Grafika': dict(G='Grafika')}
+         '/Game/NashaIgra/Vyzhivanie/IMC_Bez_kurtki': dict(P='Kurtka_pusto'), N+'/IMC_Grafika': dict(G='Grafika'), N+'/IMC_Inventar': dict(I='Inventar')}
 for p, im in IMENA.items():
     a = unreal.load_asset(p); d = a.get_editor_property('default_key_mappings'); ms = list(d.get_editor_property('mappings')); est = 0
     for m in ms:
@@ -31,9 +32,9 @@ NAZV = dict(SpaceBar='Пробел', LeftShift='Shift', RightShift='Правый
 tel = '(return (`KismetTextLibrary.Conv_TextToString` (`KismetInputLibrary.Key_GetDisplayName` Klavisha)))'
 for k, v in reversed(list(NAZV.items())): tel = f'(if (`KismetInputLibrary.EqualEqual_KeyKey` Klavisha {KEY(k)}) (return "{v}") (else {tel}))'
 zap = '(return (struct))'
-for n, k in dict(Vverkh='W', Vniz='S', Vlevo='A', Vpravo='D', Beg='LeftShift', Pryzhok='SpaceBar', Ispolzovat='E', Kurtka='P', Kamera='RightMouseButton', Grafika='G').items(): zap = f'(if (== Imya "{n}") (return {KEY(k)}) (else {zap}))'
+for n, k in dict(Vverkh='W', Vniz='S', Vlevo='A', Vpravo='D', Beg='LeftShift', Pryzhok='SpaceBar', Ispolzovat='E', Kurtka='P', Kamera='RightMouseButton', Grafika='G', Inventar='I').items(): zap = f'(if (== Imya "{n}") (return {KEY(k)}) (else {zap}))'
 DSL = f"""(fn `Klavisha` (params (Imya :type Name)) (returns (Klavisha :type "Key Structure"))
-  ; Какую клавишу игрок назначил этому делу. Имена: Vverkh, Vniz, Vlevo, Vpravo, Beg, Pryzhok, Ispolzovat, Kurtka, Kamera, Grafika
+  ; Какую клавишу игрок назначил этому делу. Имена: Vverkh, Vniz, Vlevo, Vpravo, Beg, Pryzhok, Ispolzovat, Kurtka, Kamera, Grafika, Inventar
   (bind _pc (`GameplayStatics.GetPlayerController` 0))
   (if (`KismetSystemLibrary.IsValid` _pc)
     (bind _n (`EnhancedInputLocalPlayerSubsystem.GetUserSettings` (pcsubsystem `EnhancedInputLocalPlayerSubsystem` _pc)))

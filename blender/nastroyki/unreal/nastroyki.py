@@ -1,5 +1,5 @@
 # Собирает меню настроек с вкладками «Звук», «Изображение», «Управление»: окно WBP_Nastroyki, BP_Nastroyki, сохранение Zapis_nastroek и громкость музыки отдельно от звуков.
-# Запуск из редактора, плагины ToolsetRegistry, EditorToolset, BlueprintToolsets. Можно запускать сколько угодно раз: окно собирается заново. Сначала klavishi.py и korabl/unreal/bp_svet.py
+# Запуск из редактора, плагины ToolsetRegistry, EditorToolset, BlueprintToolsets. Можно запускать сколько угодно раз: окно собирается заново. Сначала klavishi.py, korabl/unreal/bp_svet.py и inventar/unreal/inventar.py
 import unreal, os
 KOR = os.path.normpath(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), '..', 'blender'))
 exec(open(os.path.join(KOR, 'korabl', 'unreal', 'bp_obshchee.py'), encoding='utf8').read())
@@ -46,7 +46,7 @@ l = vid(u.Border, 'List', r); l.set_editor_property('brush_color', u.LinearColor
 st = vid(u.VerticalBox, 'Stolbik', l)
 tekst('Zagolovok', st, 'Настройки', 30, True, padding=u.Margin(0, 0, 0, 14))
 vkl = vid(u.HorizontalBox, 'Vkladki', st, padding=u.Margin(0, 0, 0, 16))
-vys = vid(u.SizeBox, 'Vysota', st); vys.set_editor_property('override_height_override', True); vys.set_editor_property('height_override', 470.0)     # одна высота у всех вкладок, чтобы окно не прыгало
+vys = vid(u.SizeBox, 'Vysota', st); vys.set_editor_property('override_height_override', True); vys.set_editor_property('height_override', 506.0)     # одна высота у всех вкладок, чтобы окно не прыгало
 sw = vid(u.WidgetSwitcher, 'Stranitsy', vys, True); zvuk, ekran, upr = (vid(u.VerticalBox, 'Stranitsa_'+n, sw) for n in ('zvuk', 'ekran', 'upravlenie')); st_okna = st; st = zvuk
 PAD = 9
 def ryad(n, nazvanie):
@@ -69,7 +69,7 @@ st = vid(u.VerticalBox, 'Grafika', ekran, True); vybor('Kachestvo', 'Общее 
 CHASTI = (('Teni', 'Тени', 'ие'), ('Kartinka', 'Качество картинки', 'ое'), ('Tekstury', 'Текстуры', 'ие')); [vybor(*a[:2]) for a in CHASTI]
 st = ekran; vybor('Ekran', 'Экран')
 # Управление. Имена дел те же, что в klavishi.py. InputKeySelector ловит клавишу, а её название пишет наш текст поверх него
-DELA = (('Vverkh', 'Идти вверх'), ('Vniz', 'Идти вниз'), ('Vlevo', 'Идти влево'), ('Vpravo', 'Идти вправо'), ('Beg', 'Бежать'), ('Pryzhok', 'Прыгнуть'), ('Ispolzovat', 'Взять, поговорить, чинить'), ('Kurtka', 'Надеть или снять куртку'), ('Kamera', 'Повернуть камеру'), ('Grafika', 'Сменить качество графики'))
+DELA = (('Vverkh', 'Идти вверх'), ('Vniz', 'Идти вниз'), ('Vlevo', 'Идти влево'), ('Vpravo', 'Идти вправо'), ('Beg', 'Бежать'), ('Pryzhok', 'Прыгнуть'), ('Ispolzovat', 'Взять, поговорить, чинить'), ('Kurtka', 'Надеть или снять куртку'), ('Inventar', 'Открыть инвентарь'), ('Kamera', 'Повернуть камеру'), ('Grafika', 'Сменить качество графики'))
 NELZYA = ('One', 'Two', 'Three', 'Escape', 'Tab', 'Up', 'Down', 'Left', 'Right', 'MouseScrollUp', 'MouseScrollDown', 'MouseWheelAxis')
 def klyuch(k): x = u.Key(); x.import_text(k); return x
 st = upr; PAD = 2
@@ -84,6 +84,9 @@ for n, t in DELA:
 tekst('Soobshchenie', upr, '', 15, True, GOL, peremennaya=True, padding=u.Margin(0, 10, 0, 8))
 h = vid(u.HorizontalBox, 'Niz_upravleniya', upr); c = tekst('Pro_klavishi', h, 'Стрелки: тоже идти. Колёсико: ближе и дальше.\n1, 2, 3: ответы. Esc или Tab: эти настройки.', 14, cvet=(.6, .68, .78), size=FILL, vertical_alignment=VA.V_ALIGN_CENTER)
 knopka('Kak_bylo', h, 'Вернуть как было', 15, vertical_alignment=VA.V_ALIGN_CENTER)
+# Новое дело создаётся в самом низу. Ставит строки по порядку DELA, под ними сообщение и подсказку
+for n in ['Ryad_kl_'+x for x, _ in DELA]+['Soobshchenie', 'Niz_upravleniya']:
+    o = u.load_object(None, TR+n); bylo = {k: o.slot.get_editor_property(k) for k in ('padding', 'size', 'horizontal_alignment', 'vertical_alignment')}; upr.add_child(o); [o.slot.set_editor_property(k, v) for k, v in bylo.items()]
 knopka('Zakryt', st_okna, 'Вернуться в игру', 17, padding=u.Margin(0, 18, 0, 0))
 for a in (('Obshchaya', 'r', 'Общая громкость, от 0 до 1'), ('Muzyka', 'r', 'Громкость музыки, от 0 до 1'), ('Zvuki', 'r', 'Громкость звуков, от 0 до 1'), ('Ekran', 'i', '0: весь экран, 1 и дальше: окно, чем больше число, тем больше окно'), ('Otkryto', 'b', 'Меню открыто, игра на паузе'), ('Dela', 'Array of Name', 'Дела, для которых можно выбрать клавишу'), ('Nazvaniya', 'Array of String', 'Как эти дела называются на экране, порядок как в Dela'), ('Staraya', 'Key Structure', 'Какая клавиша была у дела до смены'), ('Nelzya', 'Array of Key Structure', 'Клавиши, которые нужны самой игре: их назначить нельзя'),
           ('Kursor_byl', 'b', 'Был ли виден курсор до меню')): var(w, *a)
@@ -95,7 +98,7 @@ for n, e, c in [('Polzunok_'+x, e, u.Slider) for x in ('Obshchaya', 'Muzyka', 'Z
 UM.compile_widget_blueprint(w); d = D(gen(W)); d.set_editor_property('Dela', [a for a, _ in DELA]); d.set_editor_property('Nazvaniya', [b for _, b in DELA]); d.set_editor_property('Nelzya', [klyuch(k) for k in NELZYA])
 
 KV = N+'/Klavishi'; TXT = lambda x: f'(`KismetTextLibrary.Conv_StringToText` {x})'; SKL = lambda *a: a[0] if len(a) == 1 else f'(`KismetStringLibrary.Concat_StrStr` {a[0]} {SKL(*a[1:])})'
-SV = '/Game/NashaIgra/Korabl/BP_Svet_korablya'; GER = '/Game/NashaIgra/Personazh/BP_Personazh'; KLV = '/Game/NashaIgra/Personazh/WBP_Klavisha'; SHAG = '/Game/NashaIgra/Zvuki/S_Shag_Metall_1.S_Shag_Metall_1'
+SV = '/Game/NashaIgra/Korabl/BP_Svet_korablya'; GER = '/Game/NashaIgra/Personazh/BP_Personazh'; INV = '/Game/NashaIgra/Resursy/Inventar/BP_Inventar'; KLV = '/Game/NashaIgra/Personazh/WBP_Klavisha'; SHAG = '/Game/NashaIgra/Zvuki/S_Shag_Metall_1.S_Shag_Metall_1'
 SHIR = '(`KismetMathLibrary.SelectInt` 1280 (`KismetMathLibrary.SelectInt` 1600 (`KismetMathLibrary.SelectInt` 1920 2560 (== (`self.Ekran`) 3)) (== (`self.Ekran`) 2)) (== (`self.Ekran`) 1))'
 polz = lambda n, proba: f"""(event `self.Polzunok_{n}.OnValueChanged` (params (Value :type "Float (single-precision)"))
   (set `self.{n}` Value)
@@ -146,6 +149,8 @@ zapisat(W, f"""; Вызывает BP_Nastroyki один раз в начале �
   (set `self.Otkryto` (not (`self.Otkryto`)))
   (if (`self.Otkryto`)
     (`Widget.SetVisibility` (`self.Podskazka`) "Collapsed")
+    (bind (_i _iok) (cast `{INV}` (`GameplayStatics.GetActorOfClass` "{ob(INV)}_C") :!pure true))
+    (if _iok (`{INV}.Zakryt` _i))
     (set `self.Kursor_byl` (`PlayerController.bShowMouseCursor` _pc))
     (`self.Uznat_ekran`)
     (`self.Pokazat_vybor`)
@@ -293,7 +298,7 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
   (bind _pc (`GameplayStatics.GetPlayerController` 0))
   (bind _sub (pcsubsystem `EnhancedInputLocalPlayerSubsystem` _pc))
   (bind _n (`EnhancedInputLocalPlayerSubsystem.GetUserSettings` _sub))
-{chr(10).join(f'  (`EnhancedInputUserSettings.RegisterInputMappingContext` _n "{ob(k)}")' for k in (N+'/IMC_Khodba', N+'/IMC_Grafika', '/Game/NashaIgra/Personazh/IMC_Personazh', '/Game/NashaIgra/Vyzhivanie/IMC_Bez_kurtki'))}
+{chr(10).join(f'  (`EnhancedInputUserSettings.RegisterInputMappingContext` _n "{ob(k)}")' for k in (N+'/IMC_Khodba', N+'/IMC_Grafika', N+'/IMC_Inventar', '/Game/NashaIgra/Personazh/IMC_Personazh', '/Game/NashaIgra/Vyzhivanie/IMC_Bez_kurtki'))}
   (set `self.Okno` (`|CreateWidget` "{ob(W)}_C" (`GameplayStatics.GetPlayerController` 0)))
   (`UserWidget.AddToViewport` (`self.Okno`) 50)
   (bind (_w _ok) (cast `{W}` (`self.Okno`) :!pure true))
@@ -312,9 +317,9 @@ zapisat(P, f"""(event `self.ReceiveBeginPlay`
     (bind (_w _ok) (cast `{W}` (`self.Okno`) :!pure true))
     (if _ok (`{W}.Pereklyuchit` _w))))
 """)
-G = '/Game/NashaIgra/Obshchee/BP_IgraGameMode'      # меню появляется на любом уровне с этим режимом игры, сам уровень менять не нужно
+G = '/Game/NashaIgra/Obshchee/BP_IgraGameMode'      # меню и инвентарь появляются на любом уровне с этим режимом игры, сам уровень менять не нужно
 zapisat(G, f"""(event `self.ReceiveBeginPlay`
   (`parent.ReceiveBeginPlay`)
-  (`|SpawnActorFromClass` "{ob(P)}_C" (`KismetMathLibrary.MakeTransform` (0.0 0.0 0.0) (`KismetMathLibrary.MakeRotator` 0.0) (1.0 1.0 1.0)) "AlwaysSpawn" "MultiplyWithRoot" null null))
+{chr(10).join(f'  (`|SpawnActorFromClass` "{ob(x)}_C" (`KismetMathLibrary.MakeTransform` (0.0 0.0 0.0) (`KismetMathLibrary.MakeRotator` 0.0) (1.0 1.0 1.0)) "AlwaysSpawn" "MultiplyWithRoot" null null)' for x in (P, INV))})
 """)
 print('gotovo', bad)
