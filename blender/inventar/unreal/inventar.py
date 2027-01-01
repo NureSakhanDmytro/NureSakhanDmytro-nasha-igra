@@ -187,11 +187,11 @@ def tekst(n, kuda, t, razmer=17, zhirnyy=False, cvet=(1, 1, 1), **kw):
 def razmer(o, **k): [(o.set_editor_property('override_'+a+'_override', True), o.set_editor_property(a+'_override', x)) for a, x in k.items()]
 FILL = u.SlateChildSize(value=1.0, size_rule=u.SlateSizeRule.FILL); SERYY = (.6, .68, .78)
 koren = vid(u.Overlay, 'Koren'); koren.set_editor_property('visibility', u.SlateVisibility.SELF_HIT_TEST_INVISIBLE)
-# Подсказка про новую вещь: внизу посередине, без заливки (решение Димы). Читается за счёт тёмного контура и тени
+# Подсказка про новую вещь: внизу посередине, без заливки, шрифт узкий жирный Roboto с наклоном (решение Димы). Читается за счёт тёмного контура и тени
 f = vid(u.Border, 'Fon_podskazki', koren, True, horizontal_alignment=HA.H_ALIGN_CENTER, vertical_alignment=VA.V_ALIGN_BOTTOM, padding=u.Margin(0, 0, 0, 120)); f.set_editor_property('brush_color', u.LinearColor(0, 0, 0, 0)); f.set_editor_property('padding', u.Margin(24, 12, 24, 13)); f.set_editor_property('visibility', u.SlateVisibility.HIT_TEST_INVISIBLE); f.set_editor_property('render_opacity', 0.0)
-c = tekst('Podskazka', f, '', 32, peremennaya=True); q = u.SlateFontInfo(); k = u.FontOutlineSettings()
+c = tekst('Podskazka', f, '', 30, peremennaya=True); q = u.SlateFontInfo(); k = u.FontOutlineSettings()
 [k.set_editor_property(x, y) for x, y in dict(outline_size=2, outline_color=u.LinearColor(.01, .02, .04, .9)).items()]
-[q.set_editor_property(x, y) for x, y in dict(font_object=u.load_asset(V+'Obshchee/Shrifty/F_Ldinka_zhirnaya'), typeface_font_name='Regular', size=32, outline_settings=k).items()]
+[q.set_editor_property(x, y) for x, y in dict(font_object=u.load_asset(V+'Obshchee/Shrifty/F_Roboto_uzkiy'), typeface_font_name='Regular', size=30, outline_settings=k).items()]
 c.set_editor_property('font', q); c.set_editor_property('shadow_offset', u.Vector2D(0, 3)); c.set_editor_property('shadow_color_and_opacity', u.LinearColor(0, 0, 0, .55))
 # Окно почти на весь экран (решение Димы): игра позади размыта и притемнена, лист полупрозрачный, поэтому её видно не до конца
 MUTNO, TEMNO, LIST = 3.0, .45, .6

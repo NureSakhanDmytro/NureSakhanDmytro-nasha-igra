@@ -1,10 +1,8 @@
 # Шрифт «Льдинка» для надписей на экране: узкие буквы со скошенными, как у льда, углами. Рисует сам, чужих шрифтов нет.
-# Запуск: python shrift.py <папка> [имя толщина наклон], без них получится Ldinka.ttf. Строчные буквы такие же, как заглавные.
-# Жирная для подсказки про инвентарь: python shrift.py <папка> Ldinka_zhirnaya 112 0. Наклонная: Ldinka_kosaya 112 0.16
+# Запуск: python shrift.py <папка>, получится Ldinka.ttf. Строчные буквы такие же, как заглавные.
 import math, struct, sys, os
 
-IMYA = sys.argv[2] if len(sys.argv) > 2 else 'Ldinka'; NAKLON = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
-H, TOL, C = 620, int(sys.argv[3]) if len(sys.argv) > 3 else 80, 105          # высота по осевой линии, толщина линии, скос угла
+H, TOL, C = 620, 80, 105          # высота по осевой линии, толщина линии, скос угла
 W = 290
 
 
@@ -119,7 +117,7 @@ def kontury(linii):
 
 
 def glif(shir, linii):
-    ks = [[(round(x + 40 + OTST + (y - H / 2) * NAKLON), y + 40) for x, y in k] for k in kontury(linii)]
+    ks = [[(x + 40 + OTST, y + 40) for x, y in k] for k in kontury(linii)]
     P = [p for k in ks for p in k]; xs, ys = [p[0] for p in P], [p[1] for p in P]
     o = struct.pack('>hhhhh', len(ks), min(xs), min(ys), max(xs), max(ys)); n = -1
     for k in ks:
@@ -146,7 +144,7 @@ VERH, NIZ = 900, -200
 kody = sorted(kart); seg = [[c, c, kart[c]] for c in kody] + [[0xFFFF, 0xFFFF, 0]]; sc = len(seg); st = 2 ** int(math.log2(sc))
 sub = struct.pack('>HHHH', sc * 2, st * 2, int(math.log2(st)), (sc - st) * 2) + b''.join(struct.pack('>H', s[1]) for s in seg) + b'\0\0' + b''.join(struct.pack('>H', s[0]) for s in seg) + b''.join(struct.pack('>H', (s[2] - s[0]) & 0xFFFF if s[2] else 1) for s in seg) + b'\0\0' * sc
 cmap = struct.pack('>HHHHI', 0, 1, 3, 1, 12) + struct.pack('>HHH', 4, len(sub) + 6, 0) + sub
-imya = {1: IMYA, 2: 'Regular', 3: 'Nasha igra: ' + IMYA, 4: IMYA, 5: 'Version 1.0', 6: IMYA}
+imya = {1: 'Ldinka', 2: 'Regular', 3: 'Nasha igra: Ldinka', 4: 'Ldinka', 5: 'Version 1.0', 6: 'Ldinka'}
 zap, tx = b'', b''
 for i, t in imya.items():
     t = t.encode('utf-16-be'); zap += struct.pack('>HHHHHH', 3, 1, 0x409, i, len(t), len(tx)); tx += t
@@ -168,4 +166,4 @@ k = len(T); st = 2 ** int(math.log2(k)); shapka = struct.pack('>IHHHH', 0x10000,
 for t in sorted(T):
     d = T[t]; shapka += t + struct.pack('>III', summa(d), p + len(telo), len(d)); telo += d + b'\0' * (-len(d) % 4)
 f = shapka + telo; i = f.index(T[b'head']); f = f[:i + 8] + struct.pack('>I', (0xB1B0AFBA - summa(f)) & 0xFFFFFFFF) + f[i + 12:]
-open(os.path.join(sys.argv[1], IMYA + '.ttf'), 'wb').write(f); print('GOTOVO', n, 'znakov', len(f), 'bayt')
+open(os.path.join(sys.argv[1], 'Ldinka.ttf'), 'wb').write(f); print('GOTOVO', n, 'znakov', len(f), 'bayt')

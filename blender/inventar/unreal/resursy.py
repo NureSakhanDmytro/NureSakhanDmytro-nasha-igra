@@ -28,8 +28,8 @@ if EL.does_asset_exist(G+'/A_Kushaet'): EL.rename_asset(G+'/A_Kushaet', G+'/A_Ge
 task('A_Geroy_Kushaet.fbx', G, o); EL.rename_asset(G+'/A_Geroy_Kushaet', G+'/A_Kushaet')
 for p in EL.list_assets(D): EL.save_asset(p.split('.')[0], False)
 EL.save_asset(G+'/A_Kushaet', False)
-# Шрифт подсказки: blender/shrift/shrift.py рисует Ldinka_zhirnaya.ttf, его тоже положите в S
-Z = '/Game/NashaIgra/Obshchee/Shrifty'; task('Ldinka_zhirnaya.ttf', Z)
-if not EL.does_asset_exist(Z+'/F_Ldinka_zhirnaya'): EL.duplicate_asset(Z+'/F_Ldinka', Z+'/F_Ldinka_zhirnaya')
-f = unreal.load_asset(Z+'/F_Ldinka_zhirnaya'); c = unreal.CompositeFont(); c.import_text(unreal.load_asset(Z+'/F_Ldinka').get_editor_property('composite_font').export_text().replace('/Ldinka.Ldinka', '/Ldinka_zhirnaya.Ldinka_zhirnaya')); f.set_editor_property('composite_font', c)
-for n in ('Ldinka_zhirnaya', 'F_Ldinka_zhirnaya'): EL.save_asset(Z+'/'+n, False)
+# Шрифт подсказки: Roboto из самого Unreal (Engine/Content/Slate/Fonts, лицензия Apache 2.0), скопируйте в S под именем Roboto_uzkiy.ttf
+Z = '/Game/NashaIgra/Obshchee/Shrifty'; task('Roboto_uzkiy.ttf', Z)  # Roboto-BoldCondensedItalic.ttf
+if not EL.does_asset_exist(Z+'/F_Roboto_uzkiy'): EL.duplicate_asset(Z+'/F_Ldinka', Z+'/F_Roboto_uzkiy')
+f = unreal.load_asset(Z+'/F_Roboto_uzkiy'); c = unreal.CompositeFont(); c.import_text(unreal.load_asset(Z+'/F_Ldinka').get_editor_property('composite_font').export_text().replace('/Ldinka.Ldinka', '/Roboto_uzkiy.Roboto_uzkiy')); f.set_editor_property('composite_font', c)
+for n in ('Roboto_uzkiy', 'F_Roboto_uzkiy'): EL.save_asset(Z+'/'+n, False)
