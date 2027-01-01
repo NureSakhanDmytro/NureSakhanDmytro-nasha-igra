@@ -35,4 +35,5 @@ b = unreal.load_asset(P); hs = SS.k2_gather_subobject_data_for_blueprint(b); im 
 if 'Kisti' not in [im(h) for h in hs]:
     h, _ = SS.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=[x for x in hs if im(x) == 'Ruki'][0], new_class=unreal.StaticMeshComponent, blueprint_context=b)); SS.rename_subobject(h, unreal.Text('Kisti'))
 B.compile_blueprint(b); c = shablon(b, 'Kisti'); c.set_editor_property('static_mesh', sm); c.set_editor_property('relative_location', V(0, 0, 0)); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+c.set_editor_property('only_owner_see', True)     # руки видит только камера сцены: актёр живёт ещё 10 секунд после неё, и без этого они висели бы у койки
 B.compile_blueprint(b); EAL.save_asset(P); print('GOTOVO')
