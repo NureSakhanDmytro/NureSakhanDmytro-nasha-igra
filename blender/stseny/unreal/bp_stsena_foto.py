@@ -167,6 +167,9 @@ DSL = f"""; Игра на время сцены замирает: герой н�
 (event `self.ReceiveTick` (params (DeltaSeconds))
   (set `self.Sek` (+ (`self.Sek`) DeltaSeconds))
   (set `self.Vsego` (+ (`self.Vsego`) DeltaSeconds))
+  ; Клавишу инвентаря слушает BP_Inventar в своём тике. Пока сцена не кончилась и экран не посветлел, он стоит: окно не откроется, какую бы клавишу игрок ни выбрал
+  (bind _inv (`GameplayStatics.GetActorOfClass` {kl('/Game/NashaIgra/Resursy/Inventar/BP_Inventar')}))
+  (if (`KismetSystemLibrary.IsValid` _inv) (`self.SetActorTickEnabled` _inv (== (`self.Shag`) 6)))
   (if (< (`self.Shag`) 4)
     (`self.Ostanovit`)
     (`self.SetActorHiddenInGame` {G} true)
