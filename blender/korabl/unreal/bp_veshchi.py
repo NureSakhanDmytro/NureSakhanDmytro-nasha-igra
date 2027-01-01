@@ -3,7 +3,7 @@ import unreal, os
 KU = os.path.normpath(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), '..', 'blender', 'korabl', 'unreal'))
 exec(open(os.path.join(KU, 'bp_obshchee.py'), encoding='utf8').read())
 KO, MOD, ZV = '/Game/NashaIgra/Korabl/', '/Game/NashaIgra/Korabl/Modeli/SM_', '/Game/NashaIgra/Zvuki/S_'; V, Rot = unreal.Vector, unreal.Rotator
-SV = KO+'BP_Svet_korablya'; EK = '/Game/NashaIgra/Personazh/Ekipazh/BP_Ekipazh_vid'
+SV = KO+'BP_Svet_korablya'; EK = '/Game/NashaIgra/Personazh/Ekipazh/BP_Ekipazh_vid'; RZ = '/Game/NashaIgra/Razgovory/BP_Razgovory'
 def zvuk(n, g): return f'(`GameplayStatics.PlaySound2D` "{ZV}{n}.S_{n}" {g} 1.0 0.0)'
 P = KO+'BP_Kholodilnik'; b = bpnew(P, unreal.Actor)
 for c, n in ((unreal.StaticMeshComponent, 'Korpus'), (unreal.StaticMeshComponent, 'Dver'), (unreal.PointLightComponent, 'Svet_vnutri'), (unreal.SpotLightComponent, 'Svet_naruzhu')): chast(b, c, n)
@@ -64,7 +64,10 @@ zapisat(P, f"""(event `self.Ispolzovat`
     (for _l (`self.Lampy`)
       (if (`self.Vklyucheno`)
         (`KismetArrayLibrary.Array_RemoveItem` (`{SV}.Vyklyucheny` _s) _l)
-        (else (`KismetArrayLibrary.Array_AddUnique` (`{SV}.Vyklyucheny` _s) _l))))))
+        (else (`KismetArrayLibrary.Array_AddUnique` (`{SV}.Vyklyucheny` _s) _l)))))
+  ; Погасили: человек в этой комнате может отозваться. Кто и что скажет, решает SvetPogasili в BP_Razgovory
+  (bind (_r _rok) (cast `{RZ}` (`GameplayStatics.GetActorOfClass` "{RZ}.BP_Razgovory_C") :!pure true))
+  (if (and _rok (not (`self.Vklyucheno`))) (`{RZ}.SvetPogasili` _r self)))
 """)
 # Луна и солнце светят с одной стороны, под тем же углом падает свет из окон (NAKLON в komnaty.py, поворот DirectionalLight в svet.py)
 # часы: маленькая надпись слева вверху, луна ночью и тусклое солнце днём
