@@ -383,6 +383,24 @@ def est(p):           # сидит за столом и ест: зачерпну
             "_l": (tochka(.33, -.205, .815), napr(.70, .66, -.12), napr(.45, -.45, .75), (.8, .2, -.8))}
 
 
+UKUSY = (.40, .57, .74)                              # когда кусает
+k_ukus = lambda p: max(sm(u - .075, u - .01, p) * sm(u + .085, u + .02, p) for u in UKUSY)
+
+
+def kushaet(p):       # стоит и ест пирожок: достал из кармана, три раза откусил, опустил руку. Пирожок зажат в кулаке вдоль большого пальца, как ложка
+    f1, b1 = napr(.30, -.92, .12), napr(-.72, -.30, .42)
+    d, hv = lozhka(f1, b1)
+    rot = ROT[0] - d * .040 - hv - d * .065 * (1 - k_ukus(p)) * sm(.24, .34, p) * sm(.90, .80, p) + V(0, 0, -.012) * (1 - k_ukus(p))
+    m = lambda v: tuple(-v[i] * (M if n else 1) for i in (1, 0)) + (v[2] * (M if n else 1),)
+    n = 1
+    t = m(rot)
+    n = 0
+    f, b = m(f1), m(b1)
+    a, l = ((.13, .26, .88), (.25, -.05, -.95), (.8, 0, .1)), ((.13, -.27, .88), (.25, .05, -.95), (.8, 0, .1))
+    return {"_r": put(p, (0, *a), (.12, (.17, .24, .96), (.10, -.35, -.9), (.9, -.2, .1)), (.16, (.17, .24, .96), (.10, -.35, -.9), (.9, -.2, .1)), (.33, t, f, b), (.83, t, f, b), (1, *a))[:3] + ((.60, .35, -.9),),
+            "_l": put(p, (0, *l), (1, *l))}
+
+
 STOYA = dict(T=4.0, nogi=(.03, -.03), shire=.015)
 DELA = {
     "Idet": dict(T=1.0, v=1.1, opora=.62, vpered=.04, pyatka=.18, podyom=.50, udar=17, tolchok=42, mah=.55, vysota=.045, uzhe=.25, taz_povorot=6, taz_kren=2.6, podskok=.014, kachka=.020, prisest=.034, naklon=2, grud_mah=5,
@@ -412,6 +430,7 @@ DELA = {
     "Merznet": dict(T=4, ruki=merznet, nogi=(.015, -.015), shire=-.022, noski=1, prisest=.030, plechi=9, vdohov=2, naklon=lambda p: 9 + 1.6 * DR(p), golova_vniz=lambda p: 9 + 2.4 * DR(p + .013), vzglyad=lambda p: 5 * sn(p) + 1.8 * DR(p + .02),
                     grud=lambda p: 1.5 * sn(p * 2) + 2.8 * DR(p + .007), sdvig=lambda p: .010 * sn(p) + .005 * DR(p + .005)),
     "Est": dict(T=4, sidit=.575, ruki=est, naklon=lambda p: 15 + 4 * sm(.24, .48, p) * sm(.86, .66, p), golova_vniz=lambda p: 15 - 9 * sm(.24, .48, p) * sm(.90, .68, p), grud=lambda p: 3 * sm(.24, .50, p) * sm(.90, .66, p)),
+    "Kushaet": dict(STOYA, T=3.6, ruki=kushaet, naklon=lambda p: 2 + 3 * k_ukus(p), golova_vniz=lambda p: 4 + 9 * sm(.02, .12, p) * sm(.30, .18, p) + 5 * k_ukus(p) + 1.2 * sn(p * 11) * sm(.44, .48, p) * sm(1, .92, p), vzglyad=lambda p: -7 * sm(.03, .12, p) * sm(.30, .18, p), grud=lambda p: -3 * sm(.20, .33, p) * sm(1, .85, p)),
     "Mikroskop": dict(STOYA, T=6, ruki=mikroskop, naklon=22, golova_vniz=26, nogi=(.05, -.05)),
 }
 NE = {}
